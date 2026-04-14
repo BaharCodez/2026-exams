@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revision HQ — OS + ML</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0f11;
+  --surface: #16181c;
+  --surface2: #1e2026;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0f0;
+  --muted: #7a7f8a;
+  --dim: #454952;
+  --os: #6c8fff;
+  --os-dim: rgba(108,143,255,0.12);
+  --os-glow: rgba(108,143,255,0.25);
+  --ml: #3ecf8e;
+  --ml-dim: rgba(62,207,142,0.12);
+  --ml-glow: rgba(62,207,142,0.25);
+  --hot: #ff6b6b;
+  --hot-dim: rgba(255,107,107,0.12);
+  --warn: #f0a500;
+  --warn-dim: rgba(240,165,0,0.1);
+  --done: #3ecf8e;
+  --done-dim: rgba(62,207,142,0.08);
+  --xp: #c084fc;
+  --xp-dim: rgba(192,132,252,0.12);
+  --radius: 10px;
+  --radius-lg: 14px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Sora', sans-serif; font-size: 14px; line-height: 1.6; min-height: 100vh; }
+code, .mono { font-family: 'DM Mono', monospace; }
+
+/* LAYOUT */
+.shell { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 24px 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+.main { padding: 32px 40px; max-width: 900px; }
+
+/* SIDEBAR */
+.logo { padding: 0 20px 24px; border-bottom: 1px solid var(--border); }
+.logo h1 { font-size: 15px; font-weight: 600; letter-spacing: -.3px; }
+.logo p { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: 'DM Mono', monospace; }
+
+.xp-block { padding: 20px; border-bottom: 1px solid var(--border); }
+.level-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.level-name { font-size: 12px; font-weight: 500; color: var(--xp); }
+.xp-count { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.bar-track { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+.bar-fill { height: 4px; background: var(--xp); border-radius: 2px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+.stats-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.stat-mini { background: var(--surface2); border-radius: 8px; padding: 10px; }
+.stat-mini .val { font-size: 20px; font-weight: 600; color: var(--text); font-family: 'DM Mono', monospace; }
+.stat-mini .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 1px; }
+
+.nav-section { padding: 16px 20px 6px; }
+.nav-section-label { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.nav-dot { width: 6px; height: 6px; border-radius: 50%; }
+.nav-dot.os { background: var(--os); }
+.nav-dot.ml { background: var(--ml); }
+
+.nav-btn { width: 100%; text-align: left; background: none; border: none; color: var(--muted); font-family: 'Sora', sans-serif; font-size: 12.5px; padding: 7px 10px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: all .15s; }
+.nav-btn:hover { background: var(--surface2); color: var(--text); }
+.nav-btn.active.os { background: var(--os-dim); color: var(--os); }
+.nav-btn.active.ml { background: var(--ml-dim); color: var(--ml); }
+.nav-btn .w-done { font-size: 10px; font-family: 'DM Mono', monospace; background: rgba(62,207,142,.15); color: var(--done); padding: 1px 6px; border-radius: 10px; }
+
+.streak-block { margin-top: auto; padding: 16px 20px; border-top: 1px solid var(--border); }
+.streak-row { display: flex; align-items: center; gap: 8px; }
+.streak-icon { width: 28px; height: 28px; background: rgba(240,165,0,.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.streak-val { font-size: 18px; font-weight: 600; font-family: 'DM Mono', monospace; color: var(--warn); }
+.streak-label { font-size: 11px; color: var(--muted); }
+
+/* MAIN */
+.page-header { margin-bottom: 28px; }
+.page-title { font-size: 22px; font-weight: 600; letter-spacing: -.4px; margin-bottom: 4px; }
+.page-sub { font-size: 13px; color: var(--muted); }
+.course-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 3px 10px; border-radius: 20px; margin-right: 6px; font-family: 'DM Mono', monospace; }
+.course-pill.os { background: var(--os-dim); color: var(--os); }
+.course-pill.ml { background: var(--ml-dim); color: var(--ml); }
+
+/* TASKS */
+.task-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 8px; overflow: hidden; transition: border-color .15s; }
+.task-card:hover { border-color: var(--border2); }
+.task-card.done { background: var(--done-dim); border-color: rgba(62,207,142,0.15); }
+.task-card.done .task-name { text-decoration: line-through; color: var(--muted); }
+
+.task-top { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; cursor: pointer; }
+.check-btn { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--dim); background: none; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; margin-top: 1px; }
+.check-btn:hover { border-color: var(--done); }
+.task-card.done .check-btn { background: var(--done); border-color: var(--done); }
+.check-svg { display: none; }
+.task-card.done .check-svg { display: block; }
+
+.task-body-main { flex: 1; min-width: 0; }
+.task-name { font-size: 13.5px; font-weight: 500; margin-bottom: 3px; color: var(--text); }
+.task-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.task-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.pill { font-size: 10.5px; padding: 2px 8px; border-radius: 20px; font-family: 'DM Mono', monospace; }
+.pill.xp { background: var(--xp-dim); color: var(--xp); }
+.pill.hot { background: var(--hot-dim); color: var(--hot); }
+.pill.med { background: var(--warn-dim); color: var(--warn); }
+.pill.day { background: var(--surface2); color: var(--muted); }
+
+/* QUESTIONS */
+.q-toggle { width: 100%; background: none; border: none; border-top: 1px solid var(--border); padding: 8px 16px; color: var(--muted); font-family: 'Sora', sans-serif; font-size: 11.5px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all .15s; }
+.q-toggle:hover { background: var(--surface2); color: var(--text); }
+.q-toggle .arrow { font-size: 10px; transition: transform .2s; }
+.q-toggle.open .arrow { transform: rotate(90deg); }
+.q-toggle .q-count { font-family: 'DM Mono', monospace; font-size: 10px; background: var(--surface2); padding: 1px 6px; border-radius: 10px; margin-left: auto; }
+
+.q-panel { display: none; padding: 0 16px 14px; }
+.q-panel.open { display: block; }
+
+.q-item { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.q-question { padding: 11px 13px; font-size: 12.5px; font-weight: 500; color: var(--text); }
+.q-reveal-btn { width: 100%; background: var(--surface2); border: none; border-top: 1px solid var(--border); padding: 7px 13px; color: var(--muted); font-family: 'Sora', sans-serif; font-size: 11px; text-align: left; cursor: pointer; transition: all .15s; }
+.q-reveal-btn:hover { color: var(--text); }
+.q-answer { display: none; padding: 11px 13px; font-size: 12px; color: var(--muted); line-height: 1.65; background: rgba(0,0,0,.2); border-top: 1px solid var(--border); }
+.q-answer.show { display: block; }
+.q-answer code { background: var(--surface2); padding: 1px 5px; border-radius: 4px; font-size: 11px; color: var(--text); }
+
+/* TOAST */
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--surface); border: 1px solid var(--border2); padding: 10px 20px; border-radius: 40px; font-size: 13px; font-weight: 500; opacity: 0; transition: all .3s; pointer-events: none; z-index: 999; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.os { color: var(--os); border-color: var(--os-glow); }
+.toast.ml { color: var(--ml); border-color: var(--ml-glow); }
+
+/* WEEK DONE BANNER */
+.week-done { background: var(--done-dim); border: 1px solid rgba(62,207,142,.2); border-radius: var(--radius-lg); padding: 14px 18px; text-align: center; margin-top: 8px; display: none; }
+.week-done p { color: var(--done); font-size: 13px; font-weight: 500; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 2px; }
+
+@media (max-width: 700px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; }
+  .main { padding: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="shell">
+<aside class="sidebar">
+  <div class="logo">
+    <h1>Revision HQ</h1>
+    <p>OS + ML · Edinburgh</p>
+  </div>
+
+  <div class="xp-block">
+    <div class="level-row">
+      <span class="level-name" id="level-name">Level 1</span>
+      <span class="xp-count mono" id="xp-count">0 / 1350 XP</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="xp-bar" style="width:0%"></div></div>
+    <div class="stats-mini">
+      <div class="stat-mini"><div class="val" id="stat-done">0</div><div class="lbl">tasks done</div></div>
+      <div class="stat-mini"><div class="val" id="stat-pct">0%</div><div class="lbl">complete</div></div>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label"><span class="nav-dot os"></span>Operating Systems</div>
+    <button class="nav-btn os active" onclick="showWeek('os',0)" id="os-w0">Week 1 — Processes + Virt</button>
+    <button class="nav-btn os" onclick="showWeek('os',1)" id="os-w1">Week 2 — Scheduling + I/O</button>
+    <button class="nav-btn os" onclick="showWeek('os',2)" id="os-w2">Week 3 — Memory + FS</button>
+    <button class="nav-btn os" onclick="showWeek('os',3)" id="os-w3">Week 4 — Sync + Papers</button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label"><span class="nav-dot ml"></span>Machine Learning</div>
+    <button class="nav-btn ml" onclick="showWeek('ml',0)" id="ml-w0">Week 1 — Loss Fns + Convexity</button>
+    <button class="nav-btn ml" onclick="showWeek('ml',1)" id="ml-w1">Week 2 — Backprop + Chain Rule</button>
+    <button class="nav-btn ml" onclick="showWeek('ml',2)" id="ml-w2">Week 3 — PCA Deep Proofs</button>
+    <button class="nav-btn ml" onclick="showWeek('ml',3)" id="ml-w3">Week 4 — Timed Past Papers</button>
+  </div>
+
+  <div class="streak-block">
+    <div class="streak-row">
+      <div class="streak-icon">🔥</div>
+      <div><div class="streak-val" id="streak-val">0</div><div class="streak-label">day streak</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main" id="main-content">
+  <div class="page-header">
+    <div style="margin-bottom:8px"><span class="course-pill os">INFR10079 OS</span><span class="course-pill ml">INFR10086 ML</span></div>
+    <div class="page-title" id="page-title">Week 1 — Processes + Virtualisation</div>
+    <div class="page-sub" id="page-sub">Operating Systems · tick tasks to earn XP · expand each task to test yourself</div>
+  </div>
+  <div id="task-list"></div>
+  <div class="week-done" id="week-done"><p>Week complete! Move to the next week or go back and test yourself on any task.</p></div>
+</main>
+</div>
+
+<script>
+const OS_TASKS = [
+  // Week 0
+  { w:0, day:'Mon', name:'OS structure & syscalls', desc:'Slides 02a/02b — user vs kernel mode, syscall flow, micro vs monolithic kernels. Rev1 ex 2.1+2.5.', xp:15, p:'med',
+    qs:[
+      { q:'What is the purpose of a system call? How does it switch between user and kernel mode?', a:'System calls provide a standard interface for user applications to request OS services. They switch mode via a software interrupt/trap — the CPU saves state, switches to kernel mode, executes the handler, then returns to user mode. They are the only safe mechanism to invoke OS services.' },
+      { q:'What is the main advantage and disadvantage of the layered OS design?', a:'Advantage: each layer is isolated — easier to debug, modify, and extend. Disadvantage: overhead from inter-layer communication, and real systems often don\'t fit cleanly into layers (tight coupling between layers is common).' }
+    ]},
+  { w:0, day:'Tue', name:'Processes — basics & PCB', desc:'Slides 04a — PCB, address space, context switch, states, creation/termination.', xp:20, p:'hot',
+    qs:[
+      { q:'What is a process and what does a process control block (PCB) contain?', a:'A process is a program in execution — an abstraction of the CPU. The PCB contains: process state, program counter, CPU registers, scheduling info (priority, CPU time), memory management info (page table pointer), I/O status, and accounting info.' },
+      { q:'What does a 32-bit process address space look like from bottom to top?', a:'From 0x00000000 upward: code (text segment), initialised data, uninitialised data (BSS), heap (grows up), then a gap, then stack (grows down from 0xFFFFFFFF). Stack pointer starts near the top, program counter points into the code segment.' }
+    ]},
+  { w:0, day:'Wed', name:'fork() — counting processes', desc:'n sequential forks → 2ⁿ processes. Draw the fork tree. In every past paper.', xp:25, p:'hot',
+    qs:[
+      { q:'How many processes does fork(); fork(); fork(); create (including the original)?', a:'8 processes (2³). Each fork() doubles the number of processes. Draw a binary tree: after 1st fork → 2, after 2nd → 4, after 3rd → 8.' },
+      { q:'How many processes does a for loop running fork() 5 times create?', a:'32 processes (2⁵ = 32). Each iteration of the loop runs in all currently existing processes, doubling the count each time.' }
+    ]},
+  { w:0, day:'Wed', name:'fork() — output tracing', desc:'Rev1 ex 3.1, past papers 2022–2025 — trace printf/wait loop. Know parent vs child.', xp:25, p:'hot',
+    qs:[
+      { q:'In the Rev1 exercise: value=5, child does value+=15, parent waits then prints value. What does parent print?', a:'PARENT: value = 5. After fork(), each process has its own copy of the address space. The child modifies its own copy of value to 20, but the parent\'s copy is unchanged. fork() copies the address space — it does not share it.' },
+      { q:'Key rule: if a parent calls wait(0) then breaks after fork() in a loop, how many children are created?', a:'Only 1. The parent forks one child, immediately waits for it, then breaks out of the loop. Only the child (ret==0) continues iterating. This pattern creates a chain, not a tree — you must trace ret>0 (parent) and ret==0 (child) branches carefully.' }
+    ]},
+  { w:0, day:'Thu', name:'Threads — user vs kernel + Amdahl\'s law', desc:'Slides 05a/05b, Rev1 ex 4.4 — differences, N:M threading, Amdahl speedup.', xp:20, p:'hot',
+    qs:[
+      { q:'State two differences between user-level and kernel-level threads and when each is better.', a:'1) Kernel doesn\'t know about user-level threads. 2) User-level threads can\'t exploit multiple CPUs/cores. User-level is better for fast thread switching and portability. Kernel-level is better when threads do I/O (one blocking doesn\'t block all) and for multicore exploitation.' },
+      { q:'An app has 20% serial code. What is the max speedup on 4 processors? (Amdahl\'s law)', a:'Speedup = 1 / (S + (1-S)/N) = 1 / (0.2 + 0.8/4) = 1 / (0.2 + 0.2) = 1/0.4 = 2.5×. The serial fraction is the bottleneck — even with infinite processors, max speedup would be 1/0.2 = 5×.' }
+    ]},
+  { w:0, day:'Fri', name:'Virtualisation concepts', desc:'Slides 15 — type 1/2 hypervisors, full vs paravirt, trap-and-emulate. Leads Q1 every paper since 2022.', xp:25, p:'hot',
+    qs:[
+      { q:'What is the difference between type 1 and type 2 hypervisors?', a:'Type 1 (bare-metal): runs directly on hardware, no host OS (e.g. VMware ESXi, Xen). Type 2 (hosted): runs on top of a host OS (e.g. VirtualBox, VMware Workstation). Type 1 has better performance and isolation; type 2 is easier to install.' },
+      { q:'What is the difference between full virtualisation and paravirtualisation?', a:'Full virtualisation: guest OS runs unmodified, uses trap-and-emulate (privileged instructions cause a trap, hypervisor emulates them). Paravirtualisation: guest OS is modified to make hypercalls instead of privileged instructions — faster but requires OS source code changes.' },
+      { q:'Give one example each of machine, OS, and language virtualisation.', a:'Machine: VMware, VirtualBox (runs a complete OS on virtual hardware). OS: Docker containers (shares host kernel, isolates user space). Language: JVM / Python interpreter (code runs on a virtual machine abstracting the hardware).' }
+    ]},
+  { w:0, day:'Weekend', name:'Attempt Q1: 2022, 2023, 2024, 2025 (timed)', desc:'Q1 pattern is near-identical across all four papers. Master this block.', xp:30, p:'hot', qs:[]},
+
+  // Week 1
+  { w:1, day:'Mon', name:'Scheduling algorithms — theory', desc:'Slides 06a/06b — FCFS, SJF (pre+non-pre), Round Robin, Priority.', xp:15, p:'hot',
+    qs:[
+      { q:'What is the convoy effect in FCFS scheduling and why is it a problem?', a:'A long CPU-bound process holds the CPU while many short processes queue behind it. They all wait far longer than necessary, making average waiting time poor. It also starves I/O devices — I/O-bound processes can\'t get their small CPU burst to go back and keep I/O busy.' },
+      { q:'What is Belady\'s anomaly and which scheduling algorithm exhibits it?', a:'Belady\'s anomaly: adding more page frames can increase the number of page faults. It occurs in FIFO page replacement. LRU and OPT do not exhibit it. Example: with 3 frames, 9 faults; with 4 frames, 10 faults on the same reference string.' }
+    ]},
+  { w:1, day:'Tue', name:'Scheduling — Gantt charts + TAT/WT calculations', desc:'Rev1 ex 5.3–5.5 — draw by hand, calculate TAT and WT for all algorithms.', xp:25, p:'hot',
+    qs:[
+      { q:'Processes P1(burst=2), P2(burst=1), P3(burst=8), P4(burst=4), P5(burst=5), all arrive at t=0. Calculate average WT for FCFS.', a:'FCFS order: P1,P2,P3,P4,P5. WT: P1=0, P2=2, P3=3, P4=11, P5=15. Avg WT = (0+2+3+11+15)/5 = 31/5 = 6.2. TAT = WT + burst for each.' },
+      { q:'Formula: how do you calculate waiting time from turnaround time?', a:'WT = TAT − burst_time. TAT = completion_time − arrival_time. So WT = completion_time − arrival_time − burst_time. For Round Robin you must track each time slice: WT = sum of all gaps when the process was in the ready queue.' }
+    ]},
+  { w:1, day:'Wed', name:'I/O — PIO vs DMA + memory-mapped I/O vs ports', desc:'Slides 03 — CPU-device communication mechanisms. Appears in Q2 every paper.', xp:15, p:'hot',
+    qs:[
+      { q:'What is the difference between PIO and DMA? When is each preferred?', a:'PIO (Programmed I/O): CPU polls device registers directly — busy-waits, wastes CPU cycles. Best for small/fast transfers where setup overhead of DMA isn\'t worth it. DMA: device controller writes directly to memory, then interrupts CPU when done — CPU is free during transfer. Best for large data transfers (e.g. disk reads).' },
+      { q:'How does memory-mapped I/O differ from I/O ports?', a:'Memory-mapped I/O: device registers mapped into the CPU\'s address space — accessed with normal load/store instructions. I/O ports: separate address space accessed with special in/out instructions. Memory-mapped is simpler for programming; I/O ports are common on x86.' }
+    ]},
+  { w:1, day:'Wed', name:'CPU + I/O burst timeline sketching', desc:'Non-preemptive scheduling with interleaved CPU/IO bursts. In Q2 every recent paper.', xp:20, p:'hot',
+    qs:[
+      { q:'Pa=[CPU 3ms; I/O 2ms; CPU 3ms] Pb=[CPU 4ms; I/O 2ms; CPU 4ms]. Consecutive time?', a:'Consecutive: Pa = 3+2+3 = 8ms, Pb = 4+2+4 = 10ms. Total = 18ms. Under concurrent non-preemptive scheduling you overlap I/O — when Pa does I/O, Pb can use CPU. Sketch the timeline: Pa CPU 0-3, Pa I/O 3-5 while Pb CPU 3-7, Pb I/O 7-9 while Pa CPU 5-8, Pb CPU 9-13. Overlap saves time.' }
+    ]},
+  { w:1, day:'Thu', name:'Disk scheduling — FIFO, SSTF, SCAN, C-SCAN', desc:'Slides 10 — calculate total arm distance. 4 marks every paper.', xp:20, p:'hot',
+    qs:[
+      { q:'Head at 26, prev at 24 (moving outward). Queue: 32 11 17 24 30 35 39 8 40 51. Calculate SCAN distance.', a:'SCAN goes in current direction first (outward from 26): 30, 32, 35, 39, 40, 51 → then reverses: 24, 17, 11, 8. Distance = (51-26) + (51-8) = 25 + 43 = 68 cylinders. Key: SCAN goes to the end of the disk before reversing (or to last request in that direction for LOOK).' },
+      { q:'What is the difference between SCAN and C-SCAN?', a:'SCAN reverses direction at the end, serving requests on the way back. C-SCAN (Circular SCAN) only serves requests in one direction — when it reaches the end, it jumps back to the start without serving requests. C-SCAN gives more uniform wait times but covers more distance.' }
+    ]},
+  { w:1, day:'Fri', name:'IPC — shared memory vs message passing', desc:'Slides 04b — when to use each, speed trade-offs.', xp:10, p:'med',
+    qs:[
+      { q:'Compare shared memory and message passing IPC: speed, use cases, who manages data.', a:'Shared memory: faster (no OS mediation after setup), but programmer manages synchronisation. Good for large objects or high-frequency data sharing. Message passing: OS mediates (syscall overhead), simpler for programmer, natural for distributed systems. Slower but safer.' }
+    ]},
+  { w:1, day:'Weekend', name:'Attempt Q2: 2022, 2023, 2024, 2025 (timed)', desc:'Focus on scheduling accuracy — check every TAT and WT.', xp:30, p:'hot', qs:[]},
+
+  // Week 2
+  { w:2, day:'Mon', name:'Physical memory + fragmentation + fit algorithms', desc:'Slides 07a/07b — contiguous alloc, first/best/worst/next-fit, fragmentation.', xp:15, p:'med',
+    qs:[
+      { q:'What is the difference between internal and external fragmentation?', a:'Internal fragmentation: memory allocated to a process is larger than needed — wasted space inside the allocation. External fragmentation: enough total free memory exists but it\'s scattered in non-contiguous blocks — no single hole is large enough. Paging eliminates external fragmentation but introduces internal fragmentation.' },
+      { q:'Compare first-fit, best-fit, worst-fit placement algorithms.', a:'First-fit: allocate first hole large enough — fast, tends to fragment the start. Best-fit: smallest hole that fits — minimises wasted space but leaves tiny unusable fragments. Worst-fit: largest hole — leaves big remainders (so future large requests can fit). In practice first-fit and best-fit are similar; worst-fit is generally worst.' }
+    ]},
+  { w:2, day:'Tue', name:'Paging basics + TLB + EAT calculation', desc:'Slides 08a/08b — page tables, TLB hit/miss, EAT = α×m + (1-α)×2m.', xp:20, p:'hot',
+    qs:[
+      { q:'Calculate EAT with TLB hit rate α=0.99 and memory access time m=100ns.', a:'EAT = α×m + (1-α)×2m = 0.99×100 + 0.01×200 = 99 + 2 = 101ns. Without TLB every access needs 2 memory accesses (page table + data). With TLB a hit costs just 1 access; a miss costs 2.' },
+      { q:'How does paging prevent one process from accessing another\'s memory?', a:'Each process has its own page table. The MMU translates virtual addresses using only that process\'s page table — a virtual address from process A maps to completely different physical frames than the same virtual address from process B. The OS controls page table contents.' }
+    ]},
+  { w:2, day:'Wed', name:'Page replacement — FIFO, LRU, second chance', desc:'Slides 09a/09b — trace reference strings, count faults. Guaranteed every Q3.', xp:25, p:'hot',
+    qs:[
+      { q:'Reference string: A D C B A A D F A A H B G B H A D F F C. 4 frames. How many faults with FIFO?', a:'Trace by loading pages in order, evicting the one inserted earliest when full. Count each time a page is not in the 4 frames. Work through the string step by step — a cold start means the first 4 unique pages are all faults. Continue tracking the FIFO queue (oldest → evict first).' },
+      { q:'How does the second chance (clock) algorithm differ from FIFO?', a:'Second chance is FIFO with a reference bit. When a page is accessed its reference bit is set to 1. On eviction: check the oldest page — if reference bit=1, clear it to 0 and give it a "second chance" (move to back of queue). If reference bit=0, evict it. This approximates LRU with lower overhead.' }
+    ]},
+  { w:2, day:'Wed', name:'Virtual address translation (hex)', desc:'Rev2 ex 10.5 — convert virtual address to page number + offset → physical.', xp:15, p:'med',
+    qs:[
+      { q:'Page size = 256 bytes. Virtual address 0x9EF. Page table: page 9 → frame 0. Find physical address.', a:'0x9EF = 2543 decimal. Page number = 2543 / 256 = 9. Offset = 2543 − (9×256) = 2543 − 2304 = 239. Physical address = frame_0 × 256 + 239 = 0 + 239 = 239 = 0x0EF.' }
+    ]},
+  { w:2, day:'Thu', name:'Page table size calculations', desc:'Single-level vs hierarchical vs inverted. Key formula: ptrs = block_size / ptr_size.', xp:20, p:'hot',
+    qs:[
+      { q:'40-bit virtual address, 1KB pages, 3-level hierarchical page table (1024 entries each). Process uses first 1GB. Page table entry = 8 bytes. How much space do the page tables use?', a:'1GB = 2³⁰ bytes. Pages needed = 2³⁰ / 2¹⁰ = 2²⁰. 3rd-level tables: 2²⁰ / 2¹⁰ = 2¹⁰ tables × 1024 entries × 8 bytes = 8MB. 2nd-level: 2¹⁰ / 2¹⁰ = 1 table × 8KB = 8KB. 1st-level: 1 table × 8KB = 8KB. Total ≈ 8MB + 16KB ≈ 8MB.' },
+      { q:'Same setup but using a single-level page table. How much space?', a:'Total virtual space = 2⁴⁰ bytes. Pages = 2⁴⁰ / 2¹⁰ = 2³⁰. Table size = 2³⁰ × 8 bytes = 8GB. This is absurdly large — why hierarchical tables exist. Only allocate tables for pages actually in use.' }
+    ]},
+  { w:2, day:'Fri', name:'File systems + inode maths', desc:'Slides 11a/11b — max file size, max partition, disk accesses for byte N.', xp:25, p:'hot',
+    qs:[
+      { q:'Block size 8KB, pointer = 8 bytes. Inode has 13 direct, 1 single, 1 double, 1 triple indirect. Max file size?', a:'Ptrs per block P = 8192/8 = 1024. Direct: 13 × 8KB = 104KB. Single: 1024 × 8KB = 8MB. Double: 1024² × 8KB = 8GB. Triple: 1024³ × 8KB = 8TB. Total ≈ 8TB.' },
+      { q:'Same inode. How many disk accesses to read byte at position 123,456? (inode already in memory)', a:'Block number = 123456 / 8192 = 15. This is block 15 (0-indexed). Direct covers 0–12 (13 blocks). Block 15 is in single indirect (blocks 13–1036). Access 1: read single indirect block. Access 2: read data block 15. Answer: 2 disk accesses.' }
+    ]},
+  { w:2, day:'Weekend', name:'Attempt Q3: 2022, 2023, 2024, 2025 (timed)', desc:'Page replacement traces and inode calculations both guaranteed every year.', xp:30, p:'hot', qs:[]},
+
+  // Week 3
+  { w:3, day:'Mon', name:'Synchronisation — critical sections + semaphores', desc:'Slides 12/13 — race conditions, mutex, spinlock vs semaphore, liveness.', xp:15, p:'med',
+    qs:[
+      { q:'What are the three requirements for a correct critical section solution?', a:'1) Mutual exclusion: only one process in critical section at a time. 2) Progress: if no process is in the critical section, a process that wants to enter must be able to (no deadlock). 3) Bounded waiting: a process must not wait forever to enter its critical section (no starvation).' },
+      { q:'Why is a semaphore better than a spinlock for long waits?', a:'A spinlock busy-waits — the CPU keeps running a tight loop consuming cycles doing nothing useful. A semaphore puts the process to sleep (in a wait queue) so the CPU is free to run other processes. Spinlocks are better only when the wait will be very short (microseconds) and context switch overhead would be larger.' }
+    ]},
+  { w:3, day:'Tue', name:'Deadlocks — 4 conditions + Banker\'s algorithm', desc:'Slides 14 — Banker\'s safe state. Same matrices reused 2022–2025!', xp:25, p:'hot',
+    qs:[
+      { q:'State the 4 necessary conditions for deadlock. Give one way to attack each.', a:'1) Mutual exclusion: some resources can\'t be shared — make sharable (e.g. read-only files). 2) Hold and wait: process holds resources while waiting for more — require requesting all at once. 3) No preemption: can\'t take resources from a process — allow preemption (rollback). 4) Circular wait: cycle in resource graph — impose ordering on resource types.' },
+      { q:'Banker\'s: Allocation P1=[1,3] P2=[4,1] P3=[1,2] P4=[2,0]. Need P1=[1,2] P2=[4,3] P3=[1,7] P4=[6,2]. Available=[2,4]. Is system safe?', a:'Check if any process can finish with Available=[2,4]. P1 needs [1,2] ≤ [2,4] → YES. P1 finishes, Available=[2,4]+[1,3]=[3,7]. Now P2 needs [4,3] ≤ [3,7]? No (4>3). P3 needs [1,7] ≤ [3,7] → YES. P3 finishes, Available=[3,7]+[1,2]=[4,9]. P2 needs [4,3] ≤ [4,9] → YES. P4 needs [6,2] ≤ [6+4,9+1]? Continue… Safe order exists: P1→P3→P2→P4.' }
+    ]},
+  { w:3, day:'Wed', name:'Distributed OS + working set model', desc:'Slides 16, 09c — client-server vs P2P, working set, thrashing.', xp:10, p:'med',
+    qs:[
+      { q:'What is the working set model and how is it used to prevent thrashing?', a:'Working set w(k,t) = set of pages referenced in the last k memory references at time t. The OS tracks working set size for each process. If total working set sizes exceed available frames, the OS suspends processes to reduce demand. This prevents thrashing — where the system spends more time paging than executing.' }
+    ]},
+  { w:3, day:'Thu', name:'Full timed paper: April 2024 (2 hours)', desc:'Write every step — examiner marks reasoning not just answers.', xp:40, p:'hot', qs:[]},
+  { w:3, day:'Fri', name:'Full timed paper: May 2025 (2 hours)', desc:'Most recent style. Identify remaining weak spots.', xp:40, p:'hot', qs:[]},
+  { w:3, day:'Weekend', name:'Full timed paper: April 2019 + final review', desc:'Older style — good variety. Then re-read all revision slide solutions.', xp:30, p:'med', qs:[]},
+];
+
+const ML_TASKS = [
+  // Week 0 — Loss functions + Convexity
+  { w:0, day:'Mon', name:'Upper bound proofs — casework method', desc:'The template for every Q1: split into yw⊤x≥0 (L01=0, show loss≥0) and yw⊤x<0 (L01=1, show loss≥1). Works for any loss. All actual Q1s use this structure.', xp:25, p:'hot',
+    qs:[
+      { q:'2025 Q1a: show (yw⊤x−1)² is an upper bound of the zero-one loss.', a:'Case 1 — yw⊤x ≥ 0: zero-one loss = 0. (yw⊤x−1)² ≥ 0 = L01. ✓. Case 2 — yw⊤x < 0: zero-one loss = 1. Since yw⊤x < 0 < 1, we have yw⊤x − 1 < −1, so (yw⊤x−1)² > 1 = L01. ✓. In both cases L ≥ L01. This two-case structure is the template for every Q1.' },
+      { q:'Practice 2024 Q1a: show hinge loss max(1−yw⊤x, 0) ≥ L01.', a:'Hinge ≥ 0 always (it\'s a max with 0). Case yw⊤x ≥ 0: L01=0, hinge ≥ 0 = L01. ✓. Case yw⊤x < 0: L01=1, hinge = 1 − yw⊤x. Since yw⊤x < 0, hinge > 1 = L01. ✓. Same casework — memorise the structure, not the specific loss.' },
+      { q:'Dec 2022 Q3a: show hinge loss with feature function φ(x) is an upper bound.', a:'Identical casework but replace w⊤x with w⊤φ(x) throughout. Case yw⊤φ(x) ≥ 0: L01=0 ≤ max(0,1−yw⊤φ(x)) ≥ 0. Case yw⊤φ(x) < 0: L01=1, hinge = 1−yw⊤φ(x) > 1. ✓. The feature map φ is irrelevant to the proof structure — the casework is identical.' }
+    ]},
+  { w:0, day:'Mon', name:'Convexity by definition + composition rules', desc:'Core rules: affine functions are convex, max(f,g) of convex is convex, nonneg weighted sum of convex is convex. Prove each from f(αx+(1-α)y)≤αf(x)+(1-α)f(y). Was 2025 Q1b(i-ii) and practice 2024 Q1b.', xp:25, p:'hot',
+    qs:[
+      { q:'Practice 2024 Q1b(i): prove max(a+b, c+d) ≤ max(a,c) + max(b,d) for any a,b,c,d ∈ ℝ.', a:'max(a+b, c+d) ≤ max(max(a,c)+b, max(a,c)+d) = max(a,c) + max(b,d). Step by step: a ≤ max(a,c) and c ≤ max(a,c), so a+b ≤ max(a,c)+b and c+d ≤ max(a,c)+d. Then max of RHS = max(a,c)+max(b,d). This sub-inequality is used to prove max(f,g) is convex.' },
+      { q:'Practice 2024 Q1b(ii): use the above to prove h(x) = max(f(x), g(x)) is convex when f,g are convex.', a:'h(αx+(1-α)y) = max(f(αx+(1-α)y), g(αx+(1-α)y)) ≤ max(αf(x)+(1-α)f(y), αg(x)+(1-α)g(y)) [by convexity of f,g] ≤ max(αf(x),αg(x)) + max((1-α)f(y),(1-α)g(y)) [by the lemma above] = α·max(f(x),g(x)) + (1-α)·max(f(y),g(y)) = αh(x) + (1-α)h(y). ✓' }
+    ]},
+  { w:0, day:'Tue', name:'Optimality condition: ∇L(w*)=0 sufficient when L convex', desc:'2025 Q1b(ii) — 4 marks for 3 lines. Proof: first-order Taylor lower bound. For convex L: L(w) ≥ L(w*) + ∇L(w*)⊤(w−w*). Set gradient to zero → L(w) ≥ L(w*) for all w.', xp:20, p:'hot',
+    qs:[
+      { q:'2025 Q1b(ii): prove ∇F(w*)=0 is a sufficient condition for w* to be optimal when F is convex.', a:'For any convex F, the first-order characterisation gives: F(w) ≥ F(w*) + ∇F(w*)⊤(w − w*) for all w. If ∇F(w*) = 0, then F(w) ≥ F(w*) + 0 = F(w*) for all w. Therefore w* minimises F. This is 3 lines — write every step explicitly as the examiner marks reasoning.' }
+    ]},
+  { w:0, day:'Tue', name:'Gradient of sum of losses ∇wF(w)', desc:'F(w) = Σ L(xi,yi;w). Gradient is Σ ∇w L(xi,yi;w). Chain rule on scalars. For squared loss: 2(yw⊤x−1)·yx. For hinge: 0 or −yx. For log: −yσ(−yw⊤x)x.', xp:20, p:'hot',
+    qs:[
+      { q:'2025 Q1c: derive ∇wF(w) for F(w) = Σ_i (y_i w⊤x_i − 1)².', a:'Let f_i = y_i w⊤x_i − 1. Then ∂f_i/∂w = y_i x_i. Chain rule: ∂(f_i²)/∂w = 2f_i · y_i x_i = 2(y_i w⊤x_i − 1)y_i x_i. Summing: ∇F(w) = 2Σ_i y_i(y_i w⊤x_i − 1)x_i. Pattern: for any squared loss, it\'s always 2·(inner term)·(gradient of inner term).' },
+      { q:'Dec 2022 Q3b: is hinge loss differentiable? Derive its subgradient at the kink.', a:'Not differentiable at yw⊤φ(x) = 1. For yw⊤φ(x) > 1: gradient = 0. For yw⊤φ(x) < 1: gradient = −yφ(x). At yw⊤φ(x) = 1: any value in [−yφ(x), 0] is a valid subgradient. Conventionally take 0 or −yφ(x) — both are correct answers.' }
+    ]},
+  { w:0, day:'Wed', name:'Novel loss function — adapt all 3 techniques', desc:'2026 Q1 will use a loss you\'ve never seen. Practise adapting: (1) upper bound casework, (2) convexity by composition, (3) gradient by chain rule. Dec 2022 Q3d introduces a brand new loss.', xp:25, p:'hot',
+    qs:[
+      { q:'Dec 2022 Q3d: show that ℓ_new(w;x,y) = max_{ŷ∈{±1}} [I[yŷ<0] − w⊤ψ(x,y) + w⊤ψ(x,ŷ)] equals hinge loss when ψ(x,y)=½yφ(x).', a:'Evaluate for each ŷ. For ŷ=y: I[y·y<0]=0 (same sign), term = 0 − ½yw⊤φ(x) + ½yw⊤φ(x) = 0. For ŷ=−y: I[y(−y)<0]=I[−y²<0]=1 (always, since y²>0), term = 1 − ½yw⊤φ(x) − ½yw⊤φ(x) = 1 − yw⊤φ(x). Taking max: max(0, 1−yw⊤φ(x)) = hinge loss. ✓' },
+      { q:'If you see a completely new loss function in the exam, what is your first move?', a:'Immediately check: (1) does it upper bound L01? Try casework. (2) Is it a composition of known convex functions? Check affine, squaring, max, exp. (3) Can I take the gradient? Apply chain rule to each piece. If the loss is a max(·,0) form → convexity proof via max(f,g) template. If it\'s squared → Hessian is X⊤X type. These 3 tools cover everything seen in 5 years of exams.' }
+    ]},
+  { w:0, day:'Thu', name:'Sit Dec 2022 Q3 timed (30 mins)', desc:'The loss function question from the 2022 actual exam. Includes a novel loss (ℓ_new), hinge differentiability, upper bound, and a conceptual sub-question. Good difficulty calibration for Week 1.', xp:20, p:'hot', qs:[]},
+  // Week 1 — Backprop + Chain Rule
+  { w:1, day:'Mon', name:'Total derivative chain rule — the master template', desc:'∂f/∂a = Σ_c (∂f/∂c)(∂c/∂a) for all children c of a in the computation graph. This single equation is the entire backprop algorithm. From nn2 slides + cw12024.', xp:25, p:'hot',
+    qs:[
+      { q:'cw12024 Q2c: derive grad_add — what is ∂f/∂a when c = a + b?', a:'∂f/∂a = (∂f/∂c)(∂c/∂a) = (∂f/∂c)·1 = ∂f/∂c. So the gradient just passes straight through an addition node — both inputs receive the same upstream gradient. Code: self.grad[children[n][0]] = self.grad[n].' },
+      { q:'cw12024 Q2d: derive grad_matmul — what is ∂f/∂W when y = WA?', a:'∂f/∂W_i = Σ_j (∂f/∂y_j)(∂y_j/∂W_i) = Σ_j (∂f/∂y_j) a_{ij}. Matrix form: ∂f/∂W = (∂f/∂y) A⊤. For the second child A: ∂f/∂A = W⊤(∂f/∂y) in transposed form. Code: self.grad[children[n][0]] = self.grad[n] @ self.value[children[n][1]].T' }
+    ]},
+  { w:1, day:'Tue', name:'Layer normalisation — forward + backward', desc:'f(x) = (x−μ)/σ where μ=mean(x), σ=std(x). Backward requires product+quotient rule. Was 2024 Q3 and Practice 2024 Q2 — one of the most common backprop question types.', xp:25, p:'hot',
+    qs:[
+      { q:'Practice 2024 Q2: derive ∂f/∂σ for layer norm f_i(x) = (x_i − μ)/σ.', a:'σ appears in every output f_i, so sum over all i: ∂L/∂σ = Σ_i (∂L/∂f_i)(∂f_i/∂σ). Now ∂f_i/∂σ = -(x_i-μ)/σ². So ∂L/∂σ = Σ_i (∂L/∂f_i) × [-(x_i-μ)/σ²]. This is the chain rule applied when one variable (σ) flows into multiple downstream variables.' },
+      { q:'What makes layer norm backward harder than a simple linear layer?', a:'μ and σ are computed from x — they depend on x too. So ∂L/∂x has three contributions: direct (through (x_i-μ)/σ), through μ (μ depends on x), and through σ (σ depends on x). You must apply the chain rule to all three paths and sum them — forgetting any path loses marks.' }
+    ]},
+  { w:1, day:'Wed', name:'Attention layer — forward + backward', desc:'f(q,k,v) = Σ softmax(q⊤kt)·vt. Backward needs ∂/∂q of softmax. The softmax Jacobian is diag(s)−ss⊤. This was 2025 Q2 — the hardest backprop question seen in any paper.', xp:30, p:'hot',
+    qs:[
+      { q:'2025 Q2: derive ∂αt/∂(q⊤kt) where αt = exp(q⊤kt) / Σt\' exp(q⊤kt\').', a:'This is softmax Jacobian. Case t=t\': ∂αt/∂(q⊤kt) = αt(1-αt). Case t≠t\': ∂αt/∂(q⊤kt\') = -αtαt\'. In matrix form: ∂α/∂p = diag(α) - αα⊤ where p_t = q⊤k_t. Memorise both cases — they always appear together.' },
+      { q:'2025 Q2: given the softmax Jacobian, derive ∂f/∂q where f = Σt αt vt.', a:'By chain rule: ∂f/∂q = Σt (∂f/∂αt)(∂αt/∂q). Now ∂f/∂αt = vt (direct), and ∂αt/∂q = (∂αt/∂pt)(∂pt/∂q) = (∂αt/∂pt)·kt where pt=q⊤kt. So ∂f/∂q = Σt vt [Σt\' (∂αt/∂pt\')kt\']. Substitute the softmax Jacobian and simplify.' }
+    ]},
+  { w:1, day:'Thu', name:'Finite difference verification', desc:'∂f/∂wi ≈ (f(w+εei)−f(w))/ε. Appeared in 2025 and coursework. Must be able to write the check and explain why it verifies your gradient.', xp:15, p:'hot',
+    qs:[
+      { q:'What is the finite difference method and why is it used to verify backprop?', a:'Finite difference: ∂f/∂wi ≈ (f(w+εei) − f(w))/ε where ε≈10⁻³. It numerically estimates the gradient by perturbing each input. It verifies backprop because if your analytical gradient matches the numerical estimate (within ~10⁻⁵), the derivation is almost certainly correct. Used in coursework Q2f and referenced in 2025 Q2.' }
+    ]},
+  { w:1, day:'Fri', name:'Novel layer drill — practise on an unseen layer', desc:'2026 Q2 will be a layer you\'ve never seen. Practise the workflow: (1) write forward computation, (2) identify intermediates, (3) chain rule to each, (4) simplify. Try Swish: f(x) = x·σ(x).', xp:20, p:'hot',
+    qs:[
+      { q:'Derive the backward pass for Swish activation: f(x) = x·σ(x).', a:'f(x) = x·σ(x). By product rule: df/dx = σ(x) + x·σ\'(x) = σ(x) + x·σ(x)(1-σ(x)) = σ(x)(1 + x(1-σ(x))) = σ(x) + f(x)(1-σ(x)). This is a clean closed-form. The key technique: product rule on x·σ(x), then substitute f(x) = x·σ(x) to simplify.' },
+      { q:'General strategy: you\'ve never seen a layer. Walk through the steps cold.', a:'Step 1: write the forward pass clearly — define all intermediate variables. Step 2: identify which upstream gradient you receive (∂L/∂output). Step 3: for each input variable, trace all paths from input to output and apply chain rule. Step 4: sum all paths (this catches the μ/σ issue in layer norm). Step 5: simplify. Check with finite differences if asked.' }
+    ]},
+  { w:1, day:'Weekend', name:'Sit 2024 exam paper — timed, notes permitted', desc:'2 hours, 3 sides A4. Q1: squared loss + convexity. Q3: centering layer + layer norm. Q4: PCA rotation. Any question you couldn\'t complete = go back to that week\'s material.', xp:35, p:'hot', qs:[]},
+
+  // Week 2 — PCA Deep Proofs
+  { w:2, day:'Mon', name:'PCA from first principles — Rayleigh quotient derivation', desc:'u1 = argmax_{||u||=1} u⊤Σu. Solution is top eigenvector of Σ. Know the Lagrangian: L = u⊤Σu − λ(u⊤u−1). This is the foundation of every PCA proof question.', xp:25, p:'hot',
+    qs:[
+      { q:'Derive that the first principal component is the top eigenvector of Σ using Lagrange multipliers.', a:'Maximise u⊤Σu subject to ||u||²=1. Lagrangian: L = u⊤Σu − λ(u⊤u − 1). ∂L/∂u = 2Σu − 2λu = 0 → Σu = λu. So u must be an eigenvector of Σ. The objective value is u⊤Σu = u⊤λu = λ. To maximise, pick the eigenvector with largest eigenvalue λ_1.' },
+      { q:'Why is the variance of the projection u⊤x equal to u⊤Σu?', a:'Var(u⊤x) = E[(u⊤x − u⊤μ)²] = E[(u⊤(x−μ))²] = u⊤ E[(x−μ)(x−μ)⊤] u = u⊤Σu. This is the Rayleigh quotient — maximising it subject to ||u||=1 gives the direction of maximum variance.' }
+    ]},
+  { w:2, day:'Mon', name:'Max number of components — rank argument', desc:'Σ = (1/N)X⊤X has rank = min(N,d). So max PCs = min(N,d). If N<d, some eigenvalues are 0. Was 2025 Q3b — always worth 6 marks.', xp:20, p:'hot',
+    qs:[
+      { q:'2025 Q3b: data has 39 samples in 768 dimensions. At most how many principal components? Explain fully.', a:'At most min(n-1, d) = min(38, 768) = 38 PCs. Reason: after centring, each data point lies in an at-most (n-1)-dimensional affine subspace (centring imposes one linear constraint). The covariance matrix Σ = (1/n)X⊤X has rank at most n-1 = 38. So at most 38 non-zero eigenvalues → at most 38 PCs.' },
+      { q:'In what circumstance would we get fewer than min(n-1,d) principal components?', a:'Fewer PCs if the data lies in a lower-dimensional subspace — e.g. if some features are exact linear combinations of others (rank-deficient X). Also if n=d+1 and all data lies on a hyperplane. In practice: duplicate features, perfectly correlated variables, or engineered features that are linear combinations all reduce effective rank.' }
+    ]},
+  { w:2, day:'Tue', name:'Double PCA equivalence proof', desc:'PCA twice (768→25→10) gives same result as PCA once (768→10). Was 2025 Q3c worth 6 marks. The key: the 25-dim space is already spanned by u1...u25, and the top 10 within those are still u1...u10.', xp:25, p:'hot',
+    qs:[
+      { q:'2025 Q3c: prove that PCA 768→25 then PCA 25→10 gives the same result as PCA 768→10 directly.', a:'After first PCA, the 25-dim data is the projection onto span(u1,...,u25). The covariance of this projected data is diag(λ1,...,λ25) (diagonal, by PCA properties). The second PCA on this diagonal covariance finds eigenvectors — which are the standard basis vectors, corresponding to u1,...,u10 in the original space. So the 10-dim result is the projection onto span(u1,...,u10) — same as doing PCA once.' },
+      { q:'Would this still hold if the first PCA kept the bottom 25 components (smallest variance) instead?', a:'No. If the first PCA kept u_{744},...,u_{768} (smallest eigenvalues), the second PCA operating within this 25-dim subspace cannot recover u1,...,u10 because those directions have been discarded. Double PCA equivalence relies on the first step retaining a nested superset of the directions needed in the second step.' }
+    ]},
+  { w:2, day:'Tue', name:'Rotation/linear transformation invariance of PCA', desc:'PCA of AX gives PCs that are A times PCs of X when A is orthogonal. Was 2024 Q4. Covariance of AX is AΣA⊤ — eigenvectors transform accordingly.', xp:25, p:'hot',
+    qs:[
+      { q:'2024 Q4: if you apply orthogonal transformation A to data X, how do the PCs change?', a:'Covariance of AX: Σ_{AX} = (1/n)(AX)⊤(AX) = AΣA⊤. If Σu = λu (u is a PC of X), then AΣA⊤(Au) = AΣu = A(λu) = λ(Au). So Au is an eigenvector of Σ_{AX} with the same eigenvalue λ. The PCs of AX are exactly A applied to the PCs of X — they rotate with the data.' },
+      { q:'Does PCA invariance hold for non-orthogonal A?', a:'No. For non-orthogonal A, AΣA⊤ ≠ AΣA⊤ in general (it still holds algebraically), but the eigenvalues change — scaling one dimension changes the variance in that direction. The PCs of AX are not simply A times PCs of X. This is why standardisation before PCA is important — it removes arbitrary scaling.' }
+    ]},
+  { w:2, day:'Wed', name:'Effect of scaling on PCA', desc:'Multiplying one feature by large constant dominates covariance → first PC aligns with that feature. Fix: standardise. Was 2025 Q3a.', xp:15, p:'hot',
+    qs:[
+      { q:'2025 Q3a: you multiply one feature dimension by 100. How does this affect PCA?', a:'The variance of that dimension increases by 100² = 10,000. The covariance matrix is now dominated by that entry. The first principal component will point almost entirely along that dimension — regardless of the true structure in the data. Solution: standardise before PCA (divide each feature by its standard deviation) so all dimensions contribute equally.' }
+    ]},
+  { w:2, day:'Thu', name:'Build 3-page exam cheat sheet', desc:'One page per exam question. Page 1: loss fn proof templates. Page 2: backprop chain rule with layer norm + attention worked. Page 3: PCA proofs. Build now, not the night before.', xp:20, p:'hot',
+    qs:[
+      { q:'What are the must-have items on each of the 3 pages?', a:'Page 1 (Loss fns): upper bound casework template (2 cases), convexity by definition, composition rules (max/sum/affine), gradient formula for squared+hinge+log loss. Page 2 (Backprop): chain rule template ∂f/∂a=Σ_c..., softmax Jacobian diag(α)-αα⊤, layer norm forward+backward, attention forward+backward. Page 3 (PCA): Rayleigh quotient derivation, rank argument (min(n-1,d)), double PCA proof, rotation invariance proof (Σu=λu → AΣA⊤(Au)=λAu).' }
+    ]},
+  { w:2, day:'Fri', name:'Sit 2025 exam paper — timed, notes permitted', desc:'The most predictive paper for 2026. Q1: squared loss. Q2: attention full backprop. Q3: PCA scaling + rank + double PCA. If you can do this paper clean, you are ready.', xp:40, p:'hot', qs:[]},
+
+  // Week 3 — Timed Past Papers
+  { w:3, day:'Mon', name:'Gap analysis from 2024 + 2025 papers', desc:'List every sub-question you lost marks on from your timed attempts. Go back to the relevant week for each one. 100% means closing every gap — not going wider.', xp:20, p:'hot', qs:[]},
+  { w:3, day:'Tue', name:'Re-drill: upper bound proofs for 3 different loss functions', desc:'Hinge (practice 2024), squared (2025), new loss (Dec 2022 Q3d). Do all 3 cold — no notes for the proof structure, only use cheat sheet for formulas.', xp:25, p:'hot',
+    qs:[
+      { q:'Dec 2022 Q3d: show that ℓ_new(w;x,y) = max_{ŷ} [I[yŷ<0] − w⊤ψ(x,y) + w⊤ψ(x,ŷ)] equals hinge loss.', a:'With ψ(x,y) = ½yφ(x): w⊤ψ(x,y) = ½yw⊤φ(x). For ŷ=y: I[yy<0]=0, contribution = 0 − ½yw⊤φ(x) + ½yw⊤φ(x) = 0. For ŷ=-y: I[y(-y)<0]=I[-y²<0]=1, contribution = 1 − ½yw⊤φ(x) − ½yw⊤φ(x) = 1 − yw⊤φ(x). Max of 0 and 1-yw⊤φ(x) = max(0, 1-yw⊤φ(x)) = hinge loss.' }
+    ]},
+  { w:3, day:'Wed', name:'Re-drill: attention backward pass from scratch', desc:'Attempt 2025 Q2a (∂f/∂q) again cold. You should be able to write the full derivation — softmax Jacobian, chain rule, simplification — in under 25 minutes.', xp:25, p:'hot', qs:[]},
+  { w:3, day:'Thu', name:'Re-drill: all 3 PCA proofs back to back', desc:'Rank argument, double PCA, rotation invariance. Write each proof in full with every step. If any takes more than 10 minutes, go back to Week 3 material.', xp:25, p:'hot', qs:[]},
+  { w:3, day:'Fri', name:'Sit practice 2022 Q1 timed (25 mins)', desc:'Hinge loss version of Q1 — slightly different language from recent papers. Good for adaptability. If you finish in under 25 mins with full working, Q1 is locked in.', xp:15, p:'hot',
+    qs:[
+      { q:'Practice 2022 Q1a: show hinge loss is an upper bound of zero-one loss.', a:'Case yw⊤φ(x) ≥ 0: L01=0. Hinge = max(0, 1-yw⊤φ(x)) ≥ 0 = L01. ✓. Case yw⊤φ(x) < 0: L01=1. Hinge = 1 - yw⊤φ(x) > 1 - 0 = 1 = L01. ✓. In both cases hinge ≥ L01.' },
+      { q:'Practice 2022 Q1c: if hinge loss = 0 on training data, what can you say about log loss?', a:'Hinge = 0 → zero-one loss = 0 → all data correctly classified → data is linearly separable. For separable data: there exists w* with yi(w*)⊤xi ≥ 0 for all i. For log loss L(w) = Σlog(1+exp(-yi w⊤xi)): take w = aw*, let a→∞. Then exp(-yi(aw*)⊤xi)→0 since yi(w*)⊤xi≥0. So log loss → 0. The infimum is 0 but not achieved at any finite w.' }
+    ]},
+  { w:3, day:'Weekend', name:'Final session: weakest 2 sub-questions only, then stop', desc:'Identify your 2 worst remaining sub-questions from all practice. Drill only those. Then stop completely. Trust the work — rest is also revision.', xp:15, p:'med', qs:[]},
+];
+
+const LEVELS_OS = [
+  {min:0,max:100,name:'Kernel Newbie'},{min:100,max:200,name:'Process Manager'},{min:200,max:320,name:'Scheduler'},{min:320,max:440,name:'Memory Wizard'},{min:440,max:560,name:'OS Engineer'}
+];
+const LEVELS_ML = [
+  {min:0,max:150,name:'Data Point'},{min:150,max:300,name:'Feature Vector'},{min:300,max:450,name:'Gradient Descender'},{min:450,max:600,name:'Backpropagator'},{min:600,max:720,name:'Convergent Model'},{min:720,max:999,name:'ML Engineer'}
+];
+
+let state = JSON.parse(localStorage.getItem('revhq_v1') || '{}');
+let streak = state.streak || 0;
+let lastDate = state.lastDate || null;
+let currentCourse = 'os';
+let currentWeek = 0;
+
+function save() { state.streak = streak; state.lastDate = lastDate; localStorage.setItem('revhq_v1', JSON.stringify(state)); }
+
+function key(course, taskIdx) { return course + '_t' + taskIdx; }
+
+function getTotalXP() {
+  let xp = 0;
+  OS_TASKS.forEach((_,i) => { if(state[key('os',i)]) xp += OS_TASKS[i].xp; });
+  ML_TASKS.forEach((_,i) => { if(state[key('ml',i)]) xp += ML_TASKS[i].xp; });
+  return xp;
+}
+function getTotalDone() {
+  let d = 0;
+  OS_TASKS.forEach((_,i) => { if(state[key('os',i)]) d++; });
+  ML_TASKS.forEach((_,i) => { if(state[key('ml',i)]) d++; });
+  return d;
+}
+function getLevel(xp) {
+  const levels = [...LEVELS_OS, ...LEVELS_ML].sort((a,b) => a.min - b.min);
+  const combined = [
+    {min:0,max:200,name:'Novice'},
+    {min:200,max:450,name:'Apprentice'},
+    {min:450,max:750,name:'Intermediate'},
+    {min:750,max:1000,name:'Advanced'},
+    {min:1000,max:1200,name:'Expert'},
+    {min:1200,max:9999,name:'Edinburgh OS+ML Master'}
+  ];
+  for(let l of combined) if(xp >= l.min && xp < l.max) return l;
+  return combined[combined.length-1];
+}
+
+function updateStats() {
+  const xp = getTotalXP();
+  const done = getTotalDone();
+  const total = OS_TASKS.length + ML_TASKS.length;
+  const pct = Math.round(done/total*100);
+  const lv = getLevel(xp);
+  const lvPct = Math.min(Math.round((xp - lv.min)/(lv.max - lv.min)*100),100);
+
+  document.getElementById('xp-count').textContent = xp + ' / 1500 XP';
+  document.getElementById('xp-bar').style.width = Math.round(xp/1500*100) + '%';
+  document.getElementById('level-name').textContent = lv.name;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-pct').textContent = pct + '%';
+  document.getElementById('streak-val').textContent = streak;
+
+  // Nav week done badges
+  ['os','ml'].forEach(course => {
+    const tasks = course === 'os' ? OS_TASKS : ML_TASKS;
+    [0,1,2,3].forEach(w => {
+      const wTasks = tasks.filter(t => t.w === w);
+      const wDone = wTasks.filter((_,ri) => {
+        const gi = tasks.indexOf(wTasks[ri]);
+        return state[key(course, gi)];
+      }).length;
+      const btn = document.getElementById(course+'-w'+w);
+      if(btn) btn.classList.toggle('done', wDone === wTasks.length && wTasks.length > 0);
+    });
+  });
+}
+
+function showWeek(course, week) {
+  currentCourse = course;
+  currentWeek = week;
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(course+'-w'+week).classList.add('active');
+
+  const titles = {
+    os: ['Week 1 — Processes + Virtualisation','Week 2 — Scheduling + I/O + Disk','Week 3 — Memory + File Systems','Week 4 — Sync + Deadlocks + Papers'],
+    ml: ['Week 1 — Loss Functions + Convexity','Week 2 — Backprop + Chain Rule','Week 3 — PCA Deep Proofs','Week 4 — Timed Past Papers']
+  };
+  const courseLabel = course === 'os' ? 'Operating Systems · INFR10079' : 'Machine Learning · INFR10086 · exam-focused plan';
+  document.getElementById('page-title').textContent = titles[course][week];
+  document.getElementById('page-sub').textContent = courseLabel + ' · tick tasks to earn XP · expand each for practice questions';
+
+  renderTasks();
+}
+
+function renderTasks() {
+  const tasks = currentCourse === 'os' ? OS_TASKS : ML_TASKS;
+  const weekTasks = tasks.map((t,i) => ({...t, gi:i})).filter(t => t.w === currentWeek);
+  const container = document.getElementById('task-list');
+  container.innerHTML = '';
+
+  const allDone = weekTasks.every(t => state[key(currentCourse, t.gi)]);
+
+  weekTasks.forEach(t => {
+    const done = !!state[key(currentCourse, t.gi)];
+    const card = document.createElement('div');
+    card.className = 'task-card' + (done ? ' done' : '');
+    card.id = 'card_' + t.gi;
+
+    const hasQs = t.qs && t.qs.length > 0;
+    const qHtml = hasQs ? `
+      <button class="q-toggle" id="qtog_${t.gi}" onclick="toggleQs(${t.gi})">
+        <span class="arrow">▶</span> practice questions
+        <span class="q-count">${t.qs.length} Q${t.qs.length>1?'s':''}</span>
+      </button>
+      <div class="q-panel" id="qpanel_${t.gi}">
+        ${t.qs.map((q,qi) => `
+          <div class="q-item">
+            <div class="q-question">${q.q}</div>
+            <button class="q-reveal-btn" onclick="revealAnswer(${t.gi},${qi})">reveal answer</button>
+            <div class="q-answer" id="ans_${t.gi}_${qi}">${q.a}</div>
+          </div>`).join('')}
+      </div>` : '';
+
+    card.innerHTML = `
+      <div class="task-top">
+        <button class="check-btn" onclick="toggleTask('${currentCourse}',${t.gi},'${currentCourse}')">
+          <svg class="check-svg" width="11" height="9" viewBox="0 0 11 9" fill="none">
+            <path d="M1 4L4 7.5L10 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="task-body-main" onclick="toggleTask('${currentCourse}',${t.gi},'${currentCourse}')">
+          <div class="task-name">${t.name}</div>
+          <div class="task-desc">${t.desc}</div>
+          <div class="task-pills">
+            <span class="pill xp">+${t.xp} XP</span>
+            ${t.p==='hot'?'<span class="pill hot">must know</span>':'<span class="pill med">important</span>'}
+            <span class="pill day">${t.day}</span>
+          </div>
+        </div>
+      </div>
+      ${qHtml}`;
+    container.appendChild(card);
+  });
+
+  document.getElementById('week-done').style.display = allDone ? 'block' : 'none';
+}
+
+function toggleQs(gi) {
+  const tog = document.getElementById('qtog_'+gi);
+  const panel = document.getElementById('qpanel_'+gi);
+  tog.classList.toggle('open');
+  panel.classList.toggle('open');
+}
+
+function revealAnswer(gi, qi) {
+  document.getElementById('ans_'+gi+'_'+qi).classList.toggle('show');
+}
+
+function toggleTask(course, gi) {
+  const wasLv = getLevel(getTotalXP()).name;
+  state[key(course,gi)] = !state[key(course,gi)];
+  if(state[key(course,gi)]) {
+    const today = new Date().toDateString();
+    if(lastDate !== today) {
+      const yesterday = new Date(Date.now()-86400000).toDateString();
+      streak = (lastDate === yesterday) ? streak+1 : 1;
+      lastDate = today;
+    }
+    const newLv = getLevel(getTotalXP());
+    const tasks = course === 'os' ? OS_TASKS : ML_TASKS;
+    const xp = tasks[gi].xp;
+    const name = tasks[gi].name;
+    if(newLv.name !== wasLv) showToast('Level up! ' + newLv.name, course);
+    else showToast('+' + xp + ' XP — ' + name.substring(0,30), course);
+  }
+  save();
+  updateStats();
+  renderTasks();
+}
+
+function showToast(msg, course) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (course||'');
+  setTimeout(() => t.className = 'toast', 2200);
+}
+
+showWeek('os', 0);
+updateStats();
+</script>
+</body>
+</html>
