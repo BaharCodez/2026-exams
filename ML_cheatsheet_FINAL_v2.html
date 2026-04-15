@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>INFR10086 ML Cheat Sheet</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --blue:   #1a4fa0;
+    --blue-bg:#e8f0fc;
+    --green:  #155d30;
+    --green-bg:#e6f4ec;
+    --red:    #9a1f1f;
+    --red-bg: #fceaea;
+    --purple: #4a1f8c;
+    --purple-bg:#ede8fb;
+    --amber:  #7a4500;
+    --amber-bg:#fdf0e0;
+    --teal:   #0d5050;
+    --teal-bg:#e0f4f4;
+    --slate:  #2a3545;
+    --slate-bg:#e8ecf0;
+    --pink:   #861a56;
+    --pink-bg:#fce8f2;
+    --text:   #1a1f2e;
+    --muted:  #5a6070;
+    --border: #d0d6e0;
+    --bg:     #ffffff;
+    --surface:#f5f7fa;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 11.5pt;
+    line-height: 1.5;
+    color: var(--text);
+    background: white;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ── PAGE LAYOUT ── */
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 9mm 10mm;
+    page-break-after: always;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6mm;
+    align-content: start;
+  }
+  .page:last-child { page-break-after: avoid; }
+  .page.two-col { grid-template-columns: 1fr 1fr; }
+  .col { display: flex; flex-direction: column; gap: 5mm; }
+  .span2 { grid-column: span 2; }
+
+  /* ── BLOCK ── */
+  .block {
+    border-radius: 7pt;
+    overflow: hidden;
+    border: 1.5pt solid;
+  }
+  .block.blue   { border-color: #93b8e8; background: var(--blue-bg); }
+  .block.green  { border-color: #86c8a0; background: var(--green-bg); }
+  .block.red    { border-color: #e8a0a0; background: var(--red-bg); }
+  .block.purple { border-color: #b8a0e8; background: var(--purple-bg); }
+  .block.amber  { border-color: #e0b060; background: var(--amber-bg); }
+  .block.teal   { border-color: #60c0c0; background: var(--teal-bg); }
+  .block.slate  { border-color: #a0aac0; background: var(--slate-bg); }
+  .block.pink   { border-color: #e0a0c0; background: var(--pink-bg); }
+
+  /* ── HEADER ── */
+  .bh {
+    padding: 4mm 5mm 3.5mm;
+    font-size: 9pt;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6pt;
+    border-bottom: 1pt solid;
+  }
+  .block.blue   .bh { color: var(--blue);   border-color: #93b8e8; background: #d0e4f8; }
+  .block.green  .bh { color: var(--green);  border-color: #86c8a0; background: #c8e8d8; }
+  .block.red    .bh { color: var(--red);    border-color: #e8a0a0; background: #f8d0d0; }
+  .block.purple .bh { color: var(--purple); border-color: #b8a0e8; background: #d8cef8; }
+  .block.amber  .bh { color: var(--amber);  border-color: #e0b060; background: #f8deb0; }
+  .block.teal   .bh { color: var(--teal);   border-color: #60c0c0; background: #b8e8e8; }
+  .block.slate  .bh { color: var(--slate);  border-color: #a0aac0; background: #d0d8e8; }
+  .block.pink   .bh { color: var(--pink);   border-color: #e0a0c0; background: #f8d0e8; }
+
+  .bh .dot {
+    width: 8pt; height: 8pt; border-radius: 50%; flex-shrink: 0;
+  }
+  .block.blue   .dot { background: var(--blue); }
+  .block.green  .dot { background: var(--green); }
+  .block.red    .dot { background: var(--red); }
+  .block.purple .dot { background: var(--purple); }
+  .block.amber  .dot { background: var(--amber); }
+  .block.teal   .dot { background: var(--teal); }
+  .block.slate  .dot { background: var(--slate); }
+  .block.pink   .dot { background: var(--pink); }
+
+  /* ── BODY ── */
+  .bb { padding: 4mm 5mm; }
+
+  /* ── FORMULA BOX ── */
+  .f {
+    font-family: 'DM Mono', 'SF Mono', Consolas, 'Courier New', monospace;
+    font-size: 10pt;
+    line-height: 1.75;
+    background: rgba(255,255,255,0.75);
+    border-radius: 4pt;
+    padding: 3mm 4mm;
+    margin: 2.5mm 0;
+    border: 1pt solid rgba(0,0,0,0.1);
+    white-space: pre;
+    display: block;
+    color: var(--text);
+  }
+
+  /* ── LABEL : VALUE rows ── */
+  .row {
+    display: flex;
+    gap: 3mm;
+    margin: 2mm 0;
+    align-items: baseline;
+    font-size: 10.5pt;
+  }
+  .rl {
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 10pt;
+    min-width: 26mm;
+  }
+  .rv { flex: 1; line-height: 1.5; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    font-size: 10.5pt;
+    line-height: 1.55;
+    border-left: 3pt solid;
+    padding: 2.5mm 3mm;
+    margin: 2.5mm 0;
+    border-radius: 0 4pt 4pt 0;
+    background: rgba(255,255,255,0.5);
+  }
+  .callout.warn { border-color: #c00; background: #fff0f0; color: #700; font-weight: 500; }
+  .callout.tip  { border-color: #080; background: #f0fff0; color: #040; }
+  .block.blue   .callout:not(.warn):not(.tip) { border-color: var(--blue); }
+  .block.green  .callout:not(.warn):not(.tip) { border-color: var(--green); }
+  .block.red    .callout:not(.warn):not(.tip) { border-color: var(--red); }
+  .block.purple .callout:not(.warn):not(.tip) { border-color: var(--purple); }
+  .block.amber  .callout:not(.warn):not(.tip) { border-color: var(--amber); }
+  .block.teal   .callout:not(.warn):not(.tip) { border-color: var(--teal); }
+
+  hr { border: none; border-top: 1pt solid rgba(0,0,0,0.12); margin: 3mm 0; }
+  p  { font-size: 10.5pt; line-height: 1.55; margin: 1.5mm 0; }
+  b  { font-weight: 600; }
+
+  .step { display: flex; gap: 2.5mm; margin: 2mm 0; align-items: baseline; }
+  .sn   { font-weight: 600; min-width: 6mm; font-size: 11pt; }
+  .block.blue   .sn { color: var(--blue); }
+  .block.green  .sn { color: var(--green); }
+  .block.red    .sn { color: var(--red); }
+  .block.purple .sn { color: var(--purple); }
+  .block.amber  .sn { color: var(--amber); }
+  .block.teal   .sn { color: var(--teal); }
+  .st { font-size: 10.5pt; flex: 1; line-height: 1.55; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2mm; }
+
+  /* table */
+  table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  th { text-align: left; font-weight: 600; font-size: 9pt; padding: 2.5mm 3mm;
+       background: rgba(0,0,0,0.06); border-bottom: 1pt solid rgba(0,0,0,0.15); }
+  td { padding: 2.5mm 3mm; border-bottom: 1pt solid rgba(0,0,0,0.08); vertical-align: top; line-height: 1.5; }
+  tr:last-child td { border-bottom: none; }
+
+  @media print {
+    body { margin: 0; }
+    .page { page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ████████████████████████ PAGE 1 ████████████████████████ -->
+<!-- Classification · Regression -->
+<div class="page">
+<div class="col">
+
+<div class="block blue">
+  <div class="bh"><span class="dot"></span>Bayes / MAP decision rule</div>
+  <div class="bb">
+    <code class="f">p(Cₖ|x) = p(x|Cₖ) · p(Cₖ) / p(x)
+       posterior  likelihood    prior  evidence
+
+ŷ = argmaxₖ p(Cₖ|x)
+  = argmaxₖ p(x|Cₖ) · p(Cₖ)   ← p(x) cancels
+  = argmaxₖ log p(x|Cₖ) + log p(Cₖ)  ← log trick</code>
+    <p>Boundary Cⱼ vs Cₖ: where p(Cⱼ|x) = p(Cₖ|x)</p>
+    <div class="callout warn">Minimises p(error). Proof: any x₀ where p(C₁|x₀)>p(C₂|x₀) but x₀∈R₂ moves to R₁ → error decreases by p(x₀)[p(C₂|x₀)−p(C₁|x₀)] &lt; 0.</div>
+  </div>
+</div>
+
+<div class="block blue">
+  <div class="bh"><span class="dot"></span>GDA discriminant functions</div>
+  <div class="bb">
+    <p><b>QDA — per-class Σₖ (quadratic boundary):</b></p>
+    <code class="f">gₖ(x) = log p(Cₖ) − ½log|Σₖ|
+       − ½(x−µₖ)ᵀΣₖ⁻¹(x−µₖ)</code>
+    <p><b>LDA — shared Σ (linear boundary):</b></p>
+    <code class="f">gₖ(x) = wₖᵀx + wₖ₀
+wₖ   = Σ⁻¹µₖ
+wₖ₀  = −½µₖᵀΣ⁻¹µₖ + log p(Cₖ)</code>
+    <p><b>Spherical Σ=σ²I + equal priors:</b></p>
+    <code class="f">gₖ(x) = −‖x − µₖ‖²   → nearest mean rule</code>
+    <div class="callout warn">Why LDA is linear: −½xᵀΣ⁻¹x is identical ∀k → cancels in argmax. With different Σₖ it doesn't cancel → QDA. THIS is the key distinction.</div>
+  </div>
+</div>
+
+<div class="block blue">
+  <div class="bh"><span class="dot"></span>LDA derivation — 5 steps</div>
+  <div class="bb">
+    <div class="step"><span class="sn">1.</span><span class="st">argmaxₖ log p(x|Cₖ) + log p(Cₖ)  [p(x) cancels]</span></div>
+    <div class="step"><span class="sn">2.</span><span class="st">Expand log N: first two terms same ∀k → cancel</span></div>
+    <div class="step"><span class="sn">3.</span><span class="st">Expand quadratic → get µₖᵀΣ⁻¹x − ½µₖᵀΣ⁻¹µₖ − ½xᵀΣ⁻¹x</span></div>
+    <div class="step"><span class="sn">4.</span><span class="st">−½xᵀΣ⁻¹x same ∀k → cancels in argmax</span></div>
+    <div class="step"><span class="sn">5.</span><span class="st">Remaining: gₖ(x) = wₖᵀx + wₖ₀  → linear ✓</span></div>
+  </div>
+</div>
+
+<div class="block blue">
+  <div class="bh"><span class="dot"></span>GDA training (MLE)</div>
+  <div class="bb">
+    <code class="f">µₖ   = (1/Nₖ) Σ_{n∈Cₖ} xₙ
+Σₖ   = (1/Nₖ) Σ_{n∈Cₖ} (xₙ−µₖ)(xₙ−µₖ)ᵀ
+p(Cₖ) = Nₖ / N
+
+Shared Σ (LDA):
+Σ = (1/N) Σₙ (xₙ−µ_{yₙ})(xₙ−µ_{yₙ})ᵀ</code>
+  </div>
+</div>
+
+<div class="block blue">
+  <div class="bh"><span class="dot"></span>Naive Bayes</div>
+  <div class="bb">
+    <code class="f">Assumption: p(x|Cₖ) = ∏ⱼ p(xⱼ|Cₖ)
+  [features independent given class]
+
+ŷ = argmaxₖ [log p(Cₖ) + Σⱼ log p(xⱼ|Cₖ)]</code>
+    <div class="callout tip">Wrong assumption but correct boundary is still possible. Called "idiot Bayes" but works well in practice (text, spam).</div>
+  </div>
+</div>
+
+</div><!-- col 1 -->
+<div class="col">
+
+<div class="block green">
+  <div class="bh"><span class="dot"></span>Linear regression</div>
+  <div class="bb">
+    <code class="f">L(w) = ‖Xw − y‖²
+
+∇L  = 2XᵀXw − 2Xᵀy       ← MEMORISE
+H   = 2XᵀX  (PSD → convex) ← MEMORISE
+
+Closed form:  w* = (XᵀX)⁻¹Xᵀy
+Ridge (L2):   w* = (XᵀX + λI)⁻¹Xᵀy
+
+Polynomial: replace x with φ(x) = [1, x, x², …]
+Use Φ instead of X in all formulas above.</code>
+    <div class="callout">MLE of Gaussian noise model ≡ MSE minimisation. Ridge = MAP with Gaussian prior on w.</div>
+  </div>
+</div>
+
+<div class="block green">
+  <div class="bh"><span class="dot"></span>Sigmoid + logistic regression</div>
+  <div class="bb">
+    <code class="f">σ(a) = 1 / (1 + exp(−a))
+σ'(a) = σ(a)(1 − σ(a))        ← DERIVE THIS
+
+Model:  p(y=+1|x) = σ(wᵀx)
+Loss:   EH = −(1/N)Σₙ[yₙ log ŷₙ + (1−yₙ)log(1−ŷₙ)]
+Grad:   ∂EH/∂wᵢ = (1/N) Σₙ (ŷₙ − yₙ) xₙᵢ</code>
+    <div class="callout warn">No σ'(a) in CE gradient — it cancels. MSE gradient has σ'(a) → vanishes when ŷ≈0 or 1 → learning stops. This is WHY cross-entropy is used.</div>
+  </div>
+</div>
+
+<div class="block green">
+  <div class="bh"><span class="dot"></span>Softmax + multiclass CE</div>
+  <div class="bb">
+    <code class="f">softmax(a)ₖ = exp(aₖ) / Σₖ' exp(aₖ')
+  Σₖ softmax = 1,   each ∈ (0,1)
+
+p(y=k|x) = exp(wₖᵀx) / Σₖ' exp(wₖ'ᵀx)
+
+CE loss:  L = −log ŷc = −ac + log(Σⱼ exp(aⱼ))
+
+Gradient: ∂L/∂aᵢ = ŷᵢ − yᵢ    ← MEMORISE
+          ∂L/∂a  = ŷ − y  (vector form)</code>
+    <p><b>Softmax Jacobian</b> (May 2025 Q2):</p>
+    <code class="f">∂αᵢ/∂aⱼ = αᵢ(δᵢⱼ − αⱼ)
+  i = j:   αᵢ(1 − αᵢ)
+  i ≠ j:  −αᵢ · αⱼ
+  Matrix:  diag(α) − αα ᵀ</code>
+  </div>
+</div>
+
+<div class="block green">
+  <div class="bh"><span class="dot"></span>Convexity</div>
+  <div class="bb">
+    <p><b>Test:</b> ∇²f ⪰ 0 (PSD) everywhere. Show vᵀHv ≥ 0 ∀v.</p>
+    <code class="f">Convexity-preserving:
+  αf + βg  (α,β ≥ 0)
+  f(Ax+b)  (affine composition)
+  (wᵀx)²  (square of linear)
+  max(f,g) (pointwise max)
+  log Σexp(xᵢ)  (log-sum-exp)
+
+If f convex + ∇f(w*)=0  →  w* is global min.
+Proof: f(w) ≥ f(w*)+∇f(w*)ᵀ(w−w*) = f(w*) ∀w</code>
+  </div>
+</div>
+
+<div class="block green">
+  <div class="bh"><span class="dot"></span>Surrogate losses + upper bound proof</div>
+  <div class="bb">
+    <p>Template: show L(x,y;w) ≥ L₀₁ for all x,y,w.</p>
+    <code class="f">L₀₁ = 1[y·wᵀx &lt; 0]  (0 or 1 only)
+
+Two-case proof:
+  Case 1: y·wᵀx ≥ 0 → L₀₁=0. Show L ≥ 0. ✓
+  Case 2: y·wᵀx &lt; 0 → L₀₁=1. Show L ≥ 1. ✓
+
+Hinge:   max(0, 1−ywᵀx)  [Dec 2022, Practice 2024]
+Squared: (ywᵀx−1)²       [May 2025 Q1]</code>
+  </div>
+</div>
+
+</div><!-- col 2 -->
+<div class="col">
+
+<div class="block red">
+  <div class="bh"><span class="dot"></span>Gradient descent convergence</div>
+  <div class="bb">
+    <code class="f">Update: w ← w − η · ∇L(w)   [full batch]
+        w ← w − η · ∇ℓ(w;xᵢ,yᵢ) [SGD]</code>
+    <table>
+      <tr><th>Condition</th><th>Rate</th><th>η</th></tr>
+      <tr><td>Strongly convex (µ) + M-smooth</td><td><b>LINEAR O(2⁻ᵗ)</b></td><td>1/(2M)</td></tr>
+      <tr><td>Convex + M-smooth</td><td>sublinear O(1/t)</td><td>≤ 1/M</td></tr>
+      <tr><td>SGD + convex</td><td>O(1/√t)</td><td>∝ 1/√t</td></tr>
+    </table>
+    <code class="f">M-smooth:        ‖∇f(x)−∇f(y)‖ ≤ M‖x−y‖
+Strongly convex: f(y) ≥ f(x)+∇f(x)ᵀ(y−x) + µ/2‖y−x‖²
+
+MSE: M=2λ_max(XᵀX),  µ=2λ_min(XᵀX)
+Linear convergence iff λ_min > 0</code>
+  </div>
+</div>
+
+<div class="block red">
+  <div class="bh"><span class="dot"></span>Neural networks — EBP</div>
+  <div class="bb">
+    <p><b>Forward:</b></p>
+    <code class="f">aⱼ⁽¹⁾ = Σᵢ wⱼᵢ⁽¹⁾xᵢ + wⱼ₀
+zⱼ    = h(aⱼ⁽¹⁾)            hidden
+aₖ⁽²⁾ = Σⱼ wₖⱼ⁽²⁾zⱼ + wₖ₀
+ŷₖ    = g(aₖ⁽²⁾)            output</code>
+    <p><b>Backward:</b></p>
+    <code class="f">δₖ⁽²⁾ = (ŷₖ−yₖ)·g'(aₖ⁽²⁾)
+δⱼ⁽¹⁾ = (Σₖ δₖ⁽²⁾·wₖⱼ⁽²⁾)·h'(aⱼ⁽¹⁾)
+∂E/∂wₖⱼ⁽²⁾ = δₖ⁽²⁾ · zⱼ
+∂E/∂wⱼᵢ⁽¹⁾ = δⱼ⁽¹⁾ · xᵢ
+w ← w − η · ∂E/∂w</code>
+    <div class="callout">MSE+linear output: δₖ=(ŷₖ−yₖ). CE+softmax: δₖ=ŷₖ−yₖ (derivative cancels).</div>
+  </div>
+</div>
+
+<div class="block red">
+  <div class="bh"><span class="dot"></span>SVM</div>
+  <div class="bb">
+    <code class="f">Hard margin: min ½‖w‖²  s.t. yᵢ(wᵀxᵢ+b) ≥ 1
+  Margin = 2/‖w‖
+  Support vectors: where yᵢ(wᵀxᵢ+b) = 1
+
+Soft margin: min ½‖w‖² + C·Σᵢξᵢ
+  Large C → small margin (fits training tightly)
+  Small C → large margin (more errors ok)
+
+Kernel SVM:  k(x,x') replaces xᵀx'
+  f(x) = Σᵢ αᵢ*yᵢ k(xᵢ,x) + w₀
+  RBF:  k(x,x') = exp(−γ‖x−x'‖²)
+  Poly: k(x,x') = (xᵀx' + c)^d
+  Valid ↔ Gram matrix Kᵢⱼ = k(xᵢ,xⱼ) is PSD</code>
+  </div>
+</div>
+
+<div class="block red">
+  <div class="bh"><span class="dot"></span>Kernel ridge regression</div>
+  <div class="bb">
+    <code class="f">ŷ = αᵀ K(X, x)
+α = (K(X,X) + NλI)⁻¹ y
+
+K(X,X)ᵢⱼ = k(xᵢ, xⱼ)   [N×N Gram matrix]
+
+Cost: O(N³) to train — depends on N not d!</code>
+  </div>
+</div>
+
+</div><!-- col 3 -->
+</div><!-- page 1 -->
+
+
+<!-- ████████████████████████ PAGE 2 ████████████████████████ -->
+<!-- Unsupervised · Generalisation · Proofs -->
+<div class="page">
+<div class="col">
+
+<div class="block purple">
+  <div class="bh"><span class="dot"></span>Multivariate Gaussian</div>
+  <div class="bb">
+    <code class="f">N(x|µ,Σ) = exp(−½(x−µ)ᵀΣ⁻¹(x−µ))
+           / ((2π)^{d/2} · |Σ|^{1/2})
+
+log N(x|µ,Σ) =
+  −d/2·log(2π)  − ½log|Σ|
+  −½xᵀΣ⁻¹x + µᵀΣ⁻¹x − ½µᵀΣ⁻¹µ</code>
+    <p><b>Valid Σ must be:</b> (1) Symmetric Σᵀ=Σ, (2) PSD: vᵀΣv≥0 ∀v</p>
+    <code class="f">Correlation: ρᵢⱼ = σᵢⱼ / √(σᵢᵢ·σⱼⱼ) ∈ [−1, 1]
+Spherical:  Σ=σ²I → circular contours
+Diagonal:   off-diag=0 → axis-aligned ellipse
+Full:       tilted ellipse</code>
+  </div>
+</div>
+
+<div class="block purple">
+  <div class="bh"><span class="dot"></span>GMM + EM algorithm</div>
+  <div class="bb">
+    <code class="f">p(x|θ) = Σₖ πₖ · N(x|µₖ, Σₖ)
+
+E-step (soft assignments):
+  rₙₖ = πₖ·N(xₙ|µₖ,Σₖ) / Σₖ' πₖ'·N(xₙ|µₖ',Σₖ')
+
+M-step (update parameters):
+  πₖ = (1/N) Σₙ rₙₖ
+  µₖ = Σₙ rₙₖ·xₙ / Σₙ rₙₖ
+  Σₖ = Σₙ rₙₖ(xₙ−µₖ)(xₙ−µₖ)ᵀ / Σₙ rₙₖ</code>
+    <div class="callout warn">NaN log-likelihood: Σₖ→0 (Gaussian collapses). Fix: add εI to Σₖ. EM monotonically increases log-likelihood → local max only.</div>
+    <div class="callout tip">K-means = GMM with hard rₙₖ∈{0,1} + spherical Σ + equal priors. GMM is the soft generalisation.</div>
+  </div>
+</div>
+
+<div class="block purple">
+  <div class="bh"><span class="dot"></span>K-means</div>
+  <div class="bb">
+    <div class="step"><span class="sn">1.</span><span class="st">Initialise K centroids µ₁,…,µₖ</span></div>
+    <div class="step"><span class="sn">2.</span><span class="st">Assign: zₙ = argminₖ ‖xₙ−µₖ‖²</span></div>
+    <div class="step"><span class="sn">3.</span><span class="st">Update: µₖ = mean of assigned points</span></div>
+    <div class="step"><span class="sn">4.</span><span class="st">Repeat until assignments stop changing</span></div>
+    <div class="callout warn">3 equidistant points + k=2 → 3 stable solutions. Always converges (objective ↓) but to local min. Run multiple initialisations.</div>
+  </div>
+</div>
+
+<div class="block purple">
+  <div class="bh"><span class="dot"></span>PCA</div>
+  <div class="bb">
+    <div class="step"><span class="sn">1.</span><span class="st">Centre: x̄ = (1/N)Σxₙ, subtract mean</span></div>
+    <div class="step"><span class="sn">2.</span><span class="st">Cov: S = (1/N)XᵀX</span></div>
+    <div class="step"><span class="sn">3.</span><span class="st">Eigendecompose Suₘ=λₘuₘ, sort λ descending</span></div>
+    <div class="step"><span class="sn">4.</span><span class="st">Project: zₙ = Uₖᵀ(xₙ−x̄)</span></div>
+    <div class="row"><span class="rl">Max PCs</span><span class="rv">min(n−1, d) — centring removes 1 DOF</span></div>
+    <div class="row"><span class="rl">Scaling</span><span class="rv">×100 on one dim inflates variance → dominates 1st PC. Standardise first!</span></div>
+    <div class="row"><span class="rl">PCA twice</span><span class="rv">768→25→10 = 768→10 directly. Same subspace.</span></div>
+  </div>
+</div>
+
+</div><!-- col 1 -->
+<div class="col">
+
+<div class="block amber">
+  <div class="bh"><span class="dot"></span>Generalisation — key quantities</div>
+  <div class="bb">
+    <div class="row"><span class="rl">L_D(h)</span><span class="rv">True generalisation error — unknown, can't observe directly</span></div>
+    <div class="row"><span class="rl">L_S(h)</span><span class="rv">Training (empirical) error — observed</span></div>
+    <div class="row"><span class="rl">ERM</span><span class="rv">Empirical Risk Minimisation: hERM = argmin_{h∈H} L_S(h)</span></div>
+    <code class="f">VC bound (with prob ≥ 1−δ):
+L_D(h) ≤ L_S(h) + 2√(8d·log(en/d)+2log(4/δ)) / n
+
+Linear classifier ℝᵖ:  VC-dim = p+1
+MLP (E edges):          VC-dim = O(E log E)</code>
+    <div class="callout warn">VC dim bounds the train-test GAP — not test error. It's an upper bound only. Larger VC dim does NOT guarantee larger gap.</div>
+  </div>
+</div>
+
+<div class="block amber">
+  <div class="bh"><span class="dot"></span>Overfitting · underfitting · regularisation</div>
+  <div class="bb">
+    <div class="row"><span class="rl">Underfit</span><span class="rv">High train + high test. Model too simple. Fix: bigger model, lower λ.</span></div>
+    <div class="row"><span class="rl">Overfit</span><span class="rv">Low train, high test. Fix: regularise, more data, smaller model.</span></div>
+    <hr>
+    <code class="f">L2 ridge: L(w)+λ‖w‖²  → w*=(XᵀX+λI)⁻¹Xᵀy
+L1 lasso: L(w)+λ‖w‖₁  → sparse w (some = 0 exactly)
+L2 = MAP with Gaussian prior on w
+L1 = MAP with Laplace prior on w</code>
+    <div class="callout warn">Dec 2022 Q3: train≈test both ≈25% → UNDERFITTING, not overfitting. Try lower step size to confirm, then increase capacity.</div>
+  </div>
+</div>
+
+<div class="block amber">
+  <div class="bh"><span class="dot"></span>True/false — practice exam 2022</div>
+  <div class="bb">
+    <table>
+      <tr><th>Statement</th><th>Answer</th></tr>
+      <tr><td>Larger sample complexity → more samples needed</td><td>Partially true (ignores confidence δ)</td></tr>
+      <tr><td>Larger VC dim → larger train-test gap</td><td><b>FALSE</b> — upper bound only</td></tr>
+      <tr><td>Lower test error → lower gen error</td><td><b>FALSE</b> — test error is an estimate</td></tr>
+      <tr><td>Zero train + non-zero test = overfit</td><td><b>FALSE</b> — only if better model exists with non-zero train error</td></tr>
+      <tr><td>Can simultaneously underfit AND overfit</td><td><b>TRUE</b> — vs ERM, any non-ERM model underfits</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="block amber">
+  <div class="bh"><span class="dot"></span>Double descent + overparameterisation</div>
+  <div class="bb">
+    <p><b>Classical view:</b> test error is U-shaped (bias-variance tradeoff).</p>
+    <p><b>Modern view:</b> very overparameterised models (params >> data) can still generalise — double descent curve. Interpolation (zero train error) doesn't mean overfit.</p>
+    <p><b>Why it works:</b> SGD finds minimum-norm solutions (implicit regularisation). Overparameterisation smooths the loss landscape → easier optimisation.</p>
+  </div>
+</div>
+
+</div><!-- col 2 -->
+<div class="col">
+
+<div class="block teal">
+  <div class="bh"><span class="dot"></span>Chain rule — multiple paths</div>
+  <div class="bb">
+    <code class="f">∂L/∂θ = Σ_{all paths} ∂L/∂(node) · ∂(node)/∂θ
+
+Batch norm — xⱼ → {yⱼ, µ, σ} → L  (3 paths):
+  ∂L/∂xⱼ = ∂L/∂yⱼ·(1/σ)          [direct]
+           + ∂L/∂µ·(1/B)            [via µ]
+           + ∂L/∂σ·(2(xⱼ−µ)/B)     [via σ]
+
+Attention (May 2025 Q2):
+  pₜ = qᵀkₜ
+  αₜ = softmax(p)ₜ
+  f  = Σₜ αₜvₜ
+
+  ∂f/∂qd = ΣᵢΣⱼ (∂f/∂αᵢ)(∂αᵢ/∂pⱼ)(∂pⱼ/∂qd)
+  ∂pⱼ/∂qd = [kⱼ]_d</code>
+  </div>
+</div>
+
+<div class="block teal">
+  <div class="bh"><span class="dot"></span>Finite difference check</div>
+  <div class="bb">
+    <code class="f">Numerical ∂f/∂θᵢ ≈
+  [f(θ+ε·eᵢ) − f(θ−ε·eᵢ)] / (2ε)
+
+ε ≈ 1e-5.
+Match analytic to ~4 decimal places = correct.</code>
+    <div class="callout warn">May 2025 Q2b: state what you compute AND why it verifies the analytic gradient.</div>
+  </div>
+</div>
+
+<div class="block teal">
+  <div class="bh"><span class="dot"></span>May 2025 Q1 — linear classifier loss</div>
+  <div class="bb">
+    <code class="f">L(x,y;w) = (ywᵀx − 1)²
+F(w) = Σᵢ L(xᵢ,yᵢ;w)
+
+Upper bound:
+  ywᵀx≥0: (ywᵀx−1)²≥0 = L₀₁     ✓
+  ywᵀx&lt;0: (ywᵀx−1)²>1 = L₀₁     ✓
+
+Hessian: ∇²F = 2XᵀX ⪰ 0  → convex ✓
+
+Gradient: ∇F = 2Σᵢ yᵢ(yᵢwᵀxᵢ−1)xᵢ
+
+Optimality: convex + ∇F(w*)=0 → global min
+  (by first-order characterisation)</code>
+  </div>
+</div>
+
+<div class="block teal">
+  <div class="bh"><span class="dot"></span>Dec 2022 Q1 — Gaussian model</div>
+  <div class="bb">
+    <code class="f">xᵢ ~ N(Whᵢ, I)
+
+Log-likelihood:
+  L = Σᵢ −½‖xᵢ−Whᵢ‖²  (+ constants)
+
+∂L/∂hᵢ = Wᵀ(xᵢ − Whᵢ)
+
+Hessian w.r.t. hᵢ: −WᵀW
+  Negative → L concave → max exists
+
+Set gradient = 0:
+  hᵢ* = (WᵀW)⁻¹Wᵀxᵢ</code>
+  </div>
+</div>
+
+<div class="block teal">
+  <div class="bh"><span class="dot"></span>Probabilistic graphical models</div>
+  <div class="bb">
+    <p><b>Directed (Bayesian network):</b></p>
+    <code class="f">p(x₁,…,xₙ) = ∏ᵢ p(xᵢ | parents(xᵢ))
+x ⊥ y | z means p(x,y|z) = p(x|z)·p(y|z)</code>
+    <p><b>Undirected (MRF):</b></p>
+    <code class="f">p(x₁,…,x₄) = (1/Z)·φ₁(x₁,x₂)·φ₂(x₂,x₃,x₄)
+Z = partition function (normaliser)</code>
+  </div>
+</div>
+
+</div><!-- col 3 -->
+</div><!-- page 2 -->
+
+
+<!-- ████████████████████████ PAGE 3 ████████████████████████ -->
+<!-- Reference formulas + Model chooser -->
+<div class="page two-col">
+<div class="col">
+
+<div class="block slate">
+  <div class="bh"><span class="dot"></span>Every formula you must be able to write cold</div>
+  <div class="bb">
+    <p><b>Bayes rule → classification:</b></p>
+    <code class="f">ŷ = argmaxₖ [log p(x|Cₖ) + log p(Cₖ)]</code>
+    <p><b>Gaussian log:</b></p>
+    <code class="f">log N = −d/2·log(2π) − ½log|Σ| − ½(x−µ)ᵀΣ⁻¹(x−µ)</code>
+    <p><b>MSE gradient + Hessian:</b></p>
+    <code class="f">∇L = 2XᵀXw − 2Xᵀy
+H  = 2XᵀX</code>
+    <p><b>Sigmoid + derivative:</b></p>
+    <code class="f">σ(a) = 1/(1+exp(−a))
+σ'(a) = σ(a)(1−σ(a))</code>
+    <p><b>Logistic regression CE gradient:</b></p>
+    <code class="f">∂EH/∂w = (1/N)Xᵀ(ŷ−y)   [no σ'(a)!]</code>
+    <p><b>CE + softmax gradient:</b></p>
+    <code class="f">∂L/∂a = ŷ − y</code>
+    <p><b>Softmax Jacobian:</b></p>
+    <code class="f">∂αᵢ/∂aⱼ = αᵢ(δᵢⱼ−αⱼ)
+  i=j: αᵢ(1−αᵢ)    i≠j: −αᵢαⱼ</code>
+    <p><b>EBP deltas:</b></p>
+    <code class="f">δₖ⁽²⁾ = (ŷₖ−yₖ)·g'(aₖ⁽²⁾)
+δⱼ⁽¹⁾ = (Σₖ δₖ⁽²⁾·wₖⱼ⁽²⁾)·h'(aⱼ⁽¹⁾)
+∂E/∂w = δ × (upstream activation)</code>
+    <p><b>LDA weights:</b></p>
+    <code class="f">wₖ = Σ⁻¹µₖ
+wₖ₀ = −½µₖᵀΣ⁻¹µₖ + log p(Cₖ)</code>
+    <p><b>GMM E-step:</b></p>
+    <code class="f">rₙₖ = πₖ·N(xₙ|µₖ,Σₖ) / Σₖ' πₖ'·N(xₙ|µₖ',Σₖ')</code>
+    <p><b>GMM M-step:</b></p>
+    <code class="f">πₖ = (1/N)Σₙrₙₖ
+µₖ = Σₙrₙₖxₙ / Σₙrₙₖ</code>
+    <p><b>Ridge regression:</b></p>
+    <code class="f">w* = (XᵀX + λI)⁻¹Xᵀy</code>
+    <p><b>Kernel ridge regression:</b></p>
+    <code class="f">ŷ = αᵀK(X,x),   α = (K(X,X)+NλI)⁻¹y</code>
+    <p><b>VC generalisation bound:</b></p>
+    <code class="f">L_D(h) ≤ L_S(h) + 2√(8d·log(en/d)+2log(4/δ)) / n</code>
+    <p><b>SVM margin:</b></p>
+    <code class="f">Margin = 2/‖w‖
+min ½‖w‖² + C·Σξᵢ  s.t. yᵢ(wᵀxᵢ+b)≥1−ξᵢ</code>
+    <p><b>Gradient descent convergence:</b></p>
+    <code class="f">Strongly convex + M-smooth → LINEAR O(2⁻ᵗ), η=1/(2M)
+Convex + M-smooth → sublinear O(1/t), η≤1/M
+SGD convex → O(1/√t)</code>
+  </div>
+</div>
+
+</div><!-- col 1 -->
+<div class="col">
+
+<div class="block pink">
+  <div class="bh"><span class="dot"></span>Model chooser — what to use when</div>
+  <div class="bb">
+    <table>
+      <tr><th>Situation</th><th>Use</th><th>Why</th></tr>
+      <tr><td>Classify, linear boundary, want probabilities</td><td><b>Logistic regression</b></td><td>Discriminative, calibrated p(y|x), CE gradient is clean</td></tr>
+      <tr><td>Classify, linear boundary, maximum margin</td><td><b>Linear SVM</b></td><td>Most robust linear boundary, no probabilities</td></tr>
+      <tr><td>Classify, non-linear boundary</td><td><b>Kernel SVM / MLP</b></td><td>RBF kernel or neural net for flexible boundary</td></tr>
+      <tr><td>Classify, Gaussian class distributions, equal Σ</td><td><b>LDA</b></td><td>Generative, linear boundary, fewest parameters</td></tr>
+      <tr><td>Classify, Gaussian class distributions, different Σ</td><td><b>QDA</b></td><td>Generative, quadratic boundary, needs more data</td></tr>
+      <tr><td>Classify, high-d features (text), fast</td><td><b>Naive Bayes</b></td><td>Independence assumption → only d 1D estimates needed</td></tr>
+      <tr><td>Predict a continuous value</td><td><b>Linear regression</b></td><td>Closed form solution, MSE loss, w*=(XᵀX)⁻¹Xᵀy</td></tr>
+      <tr><td>Predict continuous value, non-linear</td><td><b>Kernel ridge regression</b></td><td>Kernel trick, O(N³), ŷ=αᵀK(X,x)</td></tr>
+      <tr><td>Cluster data, hard assignments</td><td><b>K-means</b></td><td>Fast, simple, but sensitive to init and K choice</td></tr>
+      <tr><td>Cluster data, soft/probabilistic</td><td><b>GMM + EM</b></td><td>Full covariance, soft rₙₖ, models density</td></tr>
+      <tr><td>Reduce dimensions / visualise</td><td><b>PCA</b></td><td>Finds directions of max variance, exact via eigendecomp</td></tr>
+      <tr><td>Learn features with no labels</td><td><b>Self-supervised</b></td><td>Pretext task creates its own supervision from data</td></tr>
+      <tr><td>Complex non-linear patterns, large data</td><td><b>Neural network</b></td><td>Universal approximator, train with EBP + CE</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="block pink">
+  <div class="bh"><span class="dot"></span>Generative vs discriminative — the key distinction</div>
+  <div class="bb">
+    <div class="two">
+      <div>
+        <p><b>Generative</b></p>
+        <p>Models p(x|Cₖ) + p(Cₖ)</p>
+        <p>Applies Bayes' rule</p>
+        <p>Can sample new data</p>
+        <p>Works with less data</p>
+        <p>Examples: GDA, Naive Bayes, GMM</p>
+      </div>
+      <div>
+        <p><b>Discriminative</b></p>
+        <p>Models p(Cₖ|x) directly</p>
+        <p>Simpler problem</p>
+        <p>Lower test error with enough data</p>
+        <p>Cannot generate new samples</p>
+        <p>Examples: Logistic reg, SVM, MLP</p>
+      </div>
+    </div>
+    <div class="callout tip">LDA = Logistic regression when class-conditionals are truly Gaussian with equal Σ. They produce identical boundaries in that case.</div>
+  </div>
+</div>
+
+<div class="block pink">
+  <div class="bh"><span class="dot"></span>Past paper question types — what to expect</div>
+  <div class="bb">
+    <table>
+      <tr><th>Paper</th><th>Q</th><th>Topic</th><th>What you need</th></tr>
+      <tr><td>May 2025</td><td>Q1</td><td>Linear classifier loss</td><td>Upper bound proof, convexity, ∇F, optimality</td></tr>
+      <tr><td>May 2025</td><td>Q2</td><td>Attention backprop</td><td>Softmax Jacobian, chain rule, finite diff</td></tr>
+      <tr><td>May 2025</td><td>Q3</td><td>PCA</td><td>Scaling effect, max PCs=min(n-1,d), composition</td></tr>
+      <tr><td>Dec 2022</td><td>Q1</td><td>Gaussian model</td><td>Log-likelihood, ∂/∂hᵢ, Hessian, optimal hᵢ</td></tr>
+      <tr><td>Dec 2022</td><td>Q2</td><td>Clustering</td><td>PCA+k-means, GMM marginal, NaN issue</td></tr>
+      <tr><td>Dec 2022</td><td>Q3</td><td>Generalisation</td><td>Read error plots, regularisation vs step size</td></tr>
+      <tr><td>Practice</td><td>Q1</td><td>Hinge loss</td><td>Upper bound proof, convexity, subgradient</td></tr>
+      <tr><td>Practice</td><td>Q2</td><td>Batch norm</td><td>Computation graph, chain rule (3 paths)</td></tr>
+      <tr><td>Practice</td><td>Q3</td><td>GMM+k-means</td><td>EM rules, GMM reduces to k-means connection</td></tr>
+      <tr><td>Coursework</td><td>Q1</td><td>GD on MSE</td><td>Gradient, Hessian, eigenvalue bounds, convergence</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="block pink">
+  <div class="bh"><span class="dot"></span>Derivation templates — use on any new question</div>
+  <div class="bb">
+    <p><b>Prove L is an upper bound on L₀₁:</b></p>
+    <code class="f">Case 1: ywᵀx≥0 → L₀₁=0. Show L≥0. ✓
+Case 2: ywᵀx&lt;0 → L₀₁=1. Show L≥1. ✓</code>
+    <p><b>Prove f is convex:</b></p>
+    <code class="f">Compute ∇²f. Show vᵀ(∇²f)v ≥ 0 ∀v.
+OR: decompose as sum of convex functions.</code>
+    <p><b>Derive gradient of sum-of-squares:</b></p>
+    <code class="f">F(w)=Σᵢfᵢ(w)²  →  ∇F=2Σᵢfᵢ(w)·∂fᵢ/∂w</code>
+    <p><b>Chain rule through computation graph:</b></p>
+    <code class="f">∂L/∂θ = Σ_{all paths from θ to L}
+        ∂L/∂(node) · ∂(node)/∂θ</code>
+  </div>
+</div>
+
+</div><!-- col 2 -->
+</div><!-- page 3 -->
+
+
+<!-- ████████████████████████ PAGE 4 ████████████████████████ -->
+<!-- Loss functions · Batch norm · Layer norm · Activations · Perceptron -->
+<div class="page">
+<div class="col">
+
+<div class="block red">
+  <div class="bh"><span class="dot"></span>Every loss function — side by side</div>
+  <div class="bb">
+    <table>
+      <tr>
+        <th>Name</th>
+        <th>Formula</th>
+        <th>Use with</th>
+        <th>Key property</th>
+      </tr>
+      <tr>
+        <td><b>Zero-one</b></td>
+        <td><code>1[ywᵀx &lt; 0]</code></td>
+        <td>Task loss (never optimise directly)</td>
+        <td>Flat almost everywhere → gradient = 0. Non-differentiable.</td>
+      </tr>
+      <tr>
+        <td><b>Log / logistic</b></td>
+        <td><code>log(1 + exp(−ywᵀx))</code></td>
+        <td>Logistic regression, y∈{±1}</td>
+        <td>Smooth upper bound on L₀₁. Concave log-likelihood → global max. No closed form.</td>
+      </tr>
+      <tr>
+        <td><b>Binary CE</b></td>
+        <td><code>−[y log ŷ + (1−y)log(1−ŷ)]</code></td>
+        <td>Logistic regression, y∈{0,1}</td>
+        <td>Gradient = (ŷ−y)x. No σ′(a) term. Same as log loss, different label convention.</td>
+      </tr>
+      <tr>
+        <td><b>Multiclass CE</b></td>
+        <td><code>−Σₖ yₖ log ŷₖ = −log ŷc</code></td>
+        <td>Softmax output, K classes</td>
+        <td>Gradient ∂L/∂a = ŷ−y. Clean because log and exp cancel exactly.</td>
+      </tr>
+      <tr>
+        <td><b>MSE</b></td>
+        <td><code>½(ŷ−y)²</code></td>
+        <td>Regression, linear output</td>
+        <td>Gradient = (ŷ−y)x. With sigmoid: includes σ′(a) → vanishing gradient.</td>
+      </tr>
+      <tr>
+        <td><b>Hinge</b></td>
+        <td><code>max(0, 1−ywᵀx)</code></td>
+        <td>SVM, linear classifier</td>
+        <td>Upper bound on L₀₁. Convex. NOT differentiable at ywᵀx=1. Used in soft-margin SVM.</td>
+      </tr>
+      <tr>
+        <td><b>Squared</b></td>
+        <td><code>(ywᵀx − 1)²</code></td>
+        <td>Linear classifier (May 2025 Q1)</td>
+        <td>Upper bound on L₀₁. Convex (∇²=2XᵀX⪰0). Gradient = 2y(ywᵀx−1)x.</td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<div class="block red">
+  <div class="bh"><span class="dot"></span>Hinge loss — gradient + subgradient</div>
+  <div class="bb">
+    <code class="f">L_hinge = max(0, 1 − ywᵀφ(x))
+
+∂L_hinge/∂w = {  0        if ywᵀφ(x) ≥ 1  (correct + margin)
+               { −yφ(x)   if ywᵀφ(x) &lt; 1  (inside margin or wrong)
+
+NOT differentiable at ywᵀφ(x) = 1  (the "kink")
+Subgradient at kink: any value in [−yφ(x), 0]
+  e.g. g=0 or g=−yφ(x) or g=−yφ(x)/2  all valid</code>
+    <div class="callout warn">Dec 2022 Q3b: "Is hinge loss differentiable?" → NO. Give the non-differentiable point (ywᵀx=1) and a valid subgradient. A subgradient at a non-smooth point is any value between the left and right derivatives.</div>
+    <p><b>Convexity proof for hinge loss:</b></p>
+    <code class="f">Constant 0 is convex.
+1−ywᵀx is affine in w → convex.
+Hinge = max(0, 1−ywᵀx) = max of two convex → convex. ✓</code>
+  </div>
+</div>
+
+<div class="block red">
+  <div class="bh"><span class="dot"></span>Log loss — gradient + update rule</div>
+  <div class="bb">
+    <code class="f">L(w) = (1/n) Σᵢ log(1 + exp(−yᵢwᵀxᵢ))
+
+∇L(w) = (1/n) Σᵢ [1 − σ(yᵢwᵀxᵢ)] · (−yᵢxᵢ)
+       = (1/n) Σᵢ [σ(−yᵢwᵀxᵢ) − 1] · yᵢxᵢ
+
+GD update:
+  w_{t+1} = w_t − η · ∇L(w_t)
+
+Why no closed form?
+  Setting ∇L=0 gives σ(yᵢwᵀxᵢ)·yᵢxᵢ summed to 0
+  σ is nonlinear → can't solve algebraically.
+  But log-likelihood is CONCAVE → unique global max.
+  Use gradient ascent (or equivalently descent on −L).</code>
+  </div>
+</div>
+
+</div><!-- col 1 -->
+<div class="col">
+
+<div class="block amber">
+  <div class="bh"><span class="dot"></span>Batch normalisation — forward + backward</div>
+  <div class="bb">
+    <p><b>Forward pass:</b></p>
+    <code class="f">µ = (1/B) Σᵢ xᵢ
+σ = √((1/B) Σᵢ xᵢ² − µ²)
+yᵢ = (xᵢ − µ) / σ</code>
+    <p><b>Backward pass — chain rule through 3 paths from xⱼ:</b></p>
+    <code class="f">∂L/∂σ = Σᵢ (∂L/∂yᵢ) · (−(xᵢ−µ)/σ²)
+
+∂L/∂µ = Σᵢ (∂L/∂yᵢ) · (−1/σ)       [via yᵢ path]
+       + (∂L/∂σ) · (−2(xᵢ−µ)/B)     [σ also depends on µ]
+
+∂L/∂xⱼ = (∂L/∂yⱼ) · (1/σ)           [direct: yⱼ path]
+        + (∂L/∂µ)  · (1/B)            [via µ]
+        + (∂L/∂σ)  · (2(xⱼ−µ)/B)     [via σ]</code>
+    <div class="callout warn">Practice exam Q2 and Dec 2022 Q2 both test this. The computation graph has 6 edges: x→µ, x→σ, x→y (B edges), µ→y, σ→y, µ→σ. Draw it before computing.</div>
+  </div>
+</div>
+
+<div class="block amber">
+  <div class="bh"><span class="dot"></span>Layer normalisation — practice 2024 Q2</div>
+  <div class="bb">
+    <code class="f">f(x)ᵢ = (xᵢ − µ) / σ
+where µ = (1/d)Σᵢxᵢ,  σ = √((1/d)Σᵢxᵢ² − µ²)
+
+Same structure as batch norm but normalises
+ACROSS FEATURES of a single sample,
+not across samples in a batch.
+
+∂L/∂xⱼ has same 3-path structure as batch norm:
+  direct (via yⱼ), via µ, via σ.</code>
+    <div class="callout tip">Batch norm: normalise across batch (B samples, same feature). Layer norm: normalise across features (same sample, all features). Same math, different axis.</div>
+  </div>
+</div>
+
+<div class="block amber">
+  <div class="bh"><span class="dot"></span>Perceptron + activation functions</div>
+  <div class="bb">
+    <p><b>Perceptron:</b></p>
+    <code class="f">Output:   ŷ = sign(wᵀx + b)
+Update:   w ← w + yₙxₙ  (only when wrong)
+Converges in finite steps ↔ linearly separable
+XOR not linearly separable → need ≥1 hidden layer</code>
+    <p><b>Activation functions:</b></p>
+    <table>
+      <tr><th>Function</th><th>Formula</th><th>Derivative</th><th>Use for</th></tr>
+      <tr><td><b>Sigmoid</b></td><td><code>1/(1+e⁻ᵃ)</code></td><td><code>σ(1−σ)</code></td><td>Binary output, logistic reg</td></tr>
+      <tr><td><b>Softmax</b></td><td><code>eᵃₖ/Σeᵃₗ</code></td><td>diag(α)−αα ᵀ</td><td>Multiclass output</td></tr>
+      <tr><td><b>ReLU</b></td><td><code>max(0,a)</code></td><td><code>1[a>0]</code></td><td>Hidden layers (no vanishing)</td></tr>
+      <tr><td><b>Tanh</b></td><td><code>(eᵃ−e⁻ᵃ)/(eᵃ+e⁻ᵃ)</code></td><td><code>1−tanh²(a)</code></td><td>Hidden layers (zero-centred)</td></tr>
+      <tr><td><b>Linear</b></td><td><code>a</code></td><td><code>1</code></td><td>Regression output</td></tr>
+      <tr><td><b>Step/Heaviside</b></td><td><code>1[a≥0]</code></td><td>0 (not differentiable)</td><td>Perceptron (not trainable)</td></tr>
+    </table>
+    <div class="callout warn">MSE + sigmoid: gradient includes σ′(a)→0 when confident → vanishing gradient. Fix: use cross-entropy. ReLU: no vanishing but "dying ReLU" (stuck at 0). Sigmoid/tanh saturate at extremes.</div>
+  </div>
+</div>
+
+</div><!-- col 2 -->
+<div class="col">
+
+<div class="block teal">
+  <div class="bh"><span class="dot"></span>Loss upper bound proof — complete template</div>
+  <div class="bb">
+    <p>Every past paper has at least one "show L ≥ L₀₁" question. The template is always the same two cases.</p>
+    <code class="f">To show: L(x,y;w) ≥ L₀₁(x,y;w)  for all x,y,w
+
+L₀₁ = 1[ywᵀx &lt; 0]  →  only ever 0 or 1
+
+Step 1: note the two regions.
+Step 2: handle Case 1 (ywᵀx ≥ 0, L₀₁=0):
+  Show L ≥ 0. Usually trivial (L is non-negative).
+Step 3: handle Case 2 (ywᵀx &lt; 0, L₀₁=1):
+  This is the hard case. Show L ≥ 1.
+
+─── Hinge: max(0, 1−ywᵀx) ───────────────────
+Case 1: ywᵀx≥0 → L_h = max(0,1−pos) ≥ 0 ✓
+Case 2: ywᵀx&lt;0 → L_h = 1−ywᵀx > 1  ✓
+
+─── Squared: (ywᵀx − 1)² ─────────────────────
+Case 1: ywᵀx≥0 → (pos−1)² ≥ 0 = L₀₁  ✓
+Case 2: ywᵀx&lt;0 → ywᵀx−1 &lt; −1
+              → (ywᵀx−1)² > 1 = L₀₁   ✓
+
+─── Any new loss ──────────────────────────────
+Same template. Fill in the algebra for Case 2.</code>
+  </div>
+</div>
+
+<div class="block teal">
+  <div class="bh"><span class="dot"></span>Convexity proof — complete template</div>
+  <div class="bb">
+    <code class="f">Method A — Hessian test:
+  1. Compute ∇²f(w)
+  2. Show vᵀ(∇²f)v ≥ 0 for all v
+     (OR show ∇²f = AᵀA for some A → PSD)
+  3. Conclude f is convex.
+
+Method B — Decomposition:
+  Show f = sum/composition of known convex functions:
+    • non-neg weighted sum (αf+βg, α,β≥0)
+    • affine composition f(Ax+b)
+    • square of linear (wᵀx)²
+    • max(f,g) of two convex functions
+    • log-sum-exp
+
+─── Example: hinge loss max(0,1−ywᵀx) ───────
+  0 is convex (constant).
+  1−ywᵀx is affine in w → convex.
+  max of two convex → convex. ✓
+
+─── Example: F(w) = Σᵢ(yᵢwᵀxᵢ−1)² ──────────
+  ∇²F = 2Σᵢ yᵢ²xᵢxᵢᵀ = 2XᵀX
+  For any v: vᵀ(2XᵀX)v = 2‖Xv‖² ≥ 0 ✓</code>
+  </div>
+</div>
+
+<div class="block teal">
+  <div class="bh"><span class="dot"></span>Why each loss is or isn't differentiable</div>
+  <div class="bb">
+    <table>
+      <tr><th>Loss</th><th>Differentiable?</th><th>Where it fails</th></tr>
+      <tr><td>Zero-one</td><td>No</td><td>At ywᵀx=0 (jump discontinuity)</td></tr>
+      <tr><td>Hinge</td><td>No</td><td>At ywᵀx=1 (kink in max)</td></tr>
+      <tr><td>Log loss</td><td>Yes, everywhere</td><td>—</td></tr>
+      <tr><td>Binary CE</td><td>Yes, everywhere</td><td>—</td></tr>
+      <tr><td>Multiclass CE</td><td>Yes, everywhere</td><td>—</td></tr>
+      <tr><td>MSE</td><td>Yes, everywhere</td><td>—</td></tr>
+      <tr><td>Squared (ywᵀx−1)²</td><td>Yes, everywhere</td><td>—</td></tr>
+    </table>
+    <div class="callout">Smooth losses → use gradient descent. Non-differentiable → use subgradient methods. The subgradient at a kink is any value between the left and right derivatives.</div>
+  </div>
+</div>
+
+<div class="block teal">
+  <div class="bh"><span class="dot"></span>Self-supervised learning</div>
+  <div class="bb">
+    <p><b>Problem:</b> labels are expensive. Large unlabelled datasets are available.</p>
+    <code class="f">Self-supervised: create labels FROM the data itself
+  via a "pretext task". No human annotation needed.
+
+Pretext task examples:
+  • Predict relative position of image patches
+  • Predict masked words (BERT-style)
+  • Colourisation of grayscale images
+  • Predict next video frame in feature space
+
+Pipeline:
+  1. Pre-train on pretext task with unlabelled data
+  2. Extract intermediate representations (features)
+  3. Fine-tune on small labelled downstream dataset
+
+Why it works: solving the pretext task requires
+understanding the data structure. The representations
+transfer to downstream tasks.</code>
+    <div class="callout warn">Key exam concept: the pretext task creates implicit supervision. Neural network intermediate representations are useful even when learned on a different task. This is "transfer learning".</div>
+  </div>
+</div>
+
+</div><!-- col 3 -->
+</div><!-- page 4 -->
+
+</body>
+</html>
